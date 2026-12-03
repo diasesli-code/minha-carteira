@@ -302,7 +302,7 @@
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-semibold text-zinc-300">Arquivo Principal / Frente (PDF ou Foto)</span>
                 <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
-                  <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
+                  <input type="file" accept="*/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
                   + Anexar / Trocar
                 </label>
               </div>
@@ -316,7 +316,7 @@
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-semibold text-zinc-300">Verso do Documento (Opcional)</span>
                 <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
-                  <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
+                  <input type="file" accept="*/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
                   + Anexar / Trocar
                 </label>
               </div>
@@ -395,12 +395,12 @@
             <label class="block text-xs font-bold text-emerald-300">2. Anexe o PDF Digital ou Foto Original</label>
             <div class="grid grid-cols-2 gap-3">
               <label class="flex flex-col items-center justify-center p-4 rounded-xl bg-zinc-950 border border-dashed border-emerald-500/50 hover:border-emerald-400 cursor-pointer text-center transition">
-                <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleFormImage(event, 'front')" />
+                <input type="file" accept="*/*" class="hidden" onchange="handleFormImage(event, 'front')" />
                 <span id="form-front-status" class="text-xs text-white font-semibold">📎 PDF ou Frente</span>
                 <span class="text-[10px] text-zinc-400 mt-1">Toque para selecionar</span>
               </label>
               <label class="flex flex-col items-center justify-center p-4 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-emerald-400 cursor-pointer text-center transition">
-                <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleFormImage(event, 'back')" />
+                <input type="file" accept="*/*" class="hidden" onchange="handleFormImage(event, 'back')" />
                 <span id="form-back-status" class="text-xs text-zinc-300 font-semibold">📎 Verso (Opcional)</span>
                 <span class="text-[10px] text-zinc-500 mt-1">Se tiver 2 lados</span>
               </label>
