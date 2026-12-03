@@ -278,74 +278,67 @@
 
         <!-- Abas: Dados vs Fotos Frente/Verso -->
         <div class="flex border-b border-zinc-800 bg-zinc-900/95 px-5">
-          <button id="tab-btn-data" onclick="switchDetailTab('data')" class="flex-1 py-3 text-xs font-semibold border-b-2 border-emerald-400 text-emerald-400 transition">
-            Dados & Cópia Rápida
-          </button>
-          <button id="tab-btn-photos" onclick="switchDetailTab('photos')" class="flex-1 py-3 text-xs font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition flex items-center justify-center gap-1.5">
-            <span>Frente & Verso</span>
+          <button id="tab-btn-photos" onclick="switchDetailTab('photos')" class="flex-1 py-3 text-xs font-semibold border-b-2 border-emerald-400 text-emerald-400 transition flex items-center justify-center gap-1.5">
+            <span>Documento Original (PDF / Foto)</span>
             <span id="photo-indicator" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
+          </button>
+          <button id="tab-btn-data" onclick="switchDetailTab('data')" class="flex-1 py-3 text-xs font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition">
+            Anotações & Dados
           </button>
         </div>
 
         <!-- Conteúdo Rolável -->
         <div class="p-5 overflow-y-auto flex-1 space-y-4">
-          <!-- ABA DADOS -->
-          <div id="detail-tab-data" class="space-y-3">
-            <!-- Barra de Ações Rápidas: Apresentar & Enviar -->
-            <div class="grid grid-cols-2 gap-2.5 pb-1">
-              <button type="button" onclick="openPresentationMode()" class="py-3 px-3.5 rounded-2xl bg-zinc-100 hover:bg-white active:scale-[0.98] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition shadow-md">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                Modo Apresentação
-              </button>
-              <button type="button" onclick="openShareOptionsModal()" class="py-3 px-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition shadow-md">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-                Enviar / Compartilhar
-              </button>
+          <!-- ABA ARQUIVOS ORIGINAIS (PDF / FRENTE E VERSO) -->
+          <div id="detail-tab-photos" class="space-y-4">
+            <!-- Botão Principal: Enviar Arquivo Original -->
+            <button type="button" onclick="shareOriginalFiles()" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+              Enviar / Compartilhar Arquivo Original
+            </button>
+
+            <!-- Arquivo Principal / Frente (PDF ou Imagem) -->
+            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-zinc-300">Arquivo Principal / Frente (PDF ou Foto)</span>
+                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
+                  <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
+                  + Anexar / Trocar
+                </label>
+              </div>
+              <div id="detail-front-container" class="min-h-[190px] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
+                <span class="text-xs text-zinc-500">Nenhum arquivo anexado</span>
+              </div>
             </div>
 
-            <div id="detail-fields-list" class="space-y-2.5"></div>
+            <!-- Verso (Opcional — para documentos frente e verso) -->
+            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-zinc-300">Verso do Documento (Opcional)</span>
+                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
+                  <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
+                  + Anexar / Trocar
+                </label>
+              </div>
+              <div id="detail-back-container" class="min-h-[150px] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
+                <span class="text-xs text-zinc-500">Nenhum verso anexado</span>
+              </div>
+            </div>
 
-            <!-- Botão Copiar Tudo -->
-            <button onclick="copyAllFields()" class="w-full mt-4 py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-750 active:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-semibold flex items-center justify-center gap-2 transition">
-              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-              Copiar Resumo Completo (Texto)
+            <!-- Gerar Folha Unificada Frente + Verso (quando forem imagens) -->
+            <button id="btn-unified-sheet" type="button" onclick="generateUnifiedSheet('share')" class="w-full py-3 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-750 border border-zinc-700 text-zinc-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Juntar Frente + Verso em 1 Folha (PNG)
             </button>
           </div>
 
-          <!-- ABA FOTOS FRENTE E VERSO -->
-          <div id="detail-tab-photos" class="hidden space-y-4">
-            <!-- Frente -->
-            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-zinc-300">Frente do Documento</span>
-                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
-                  <input type="file" accept="image/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
-                  + Anexar / Trocar
-                </label>
-              </div>
-              <div id="detail-front-container" class="aspect-[1.58/1] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
-                <span class="text-xs text-zinc-500">Nenhuma foto anexada</span>
-              </div>
-            </div>
+          <!-- ABA DADOS / ANOTAÇÕES OPCIONAIS -->
+          <div id="detail-tab-data" class="hidden space-y-3">
+            <div id="detail-fields-list" class="space-y-2.5"></div>
 
-            <!-- Verso -->
-            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-zinc-300">Verso do Documento</span>
-                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
-                  <input type="file" accept="image/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
-                  + Anexar / Trocar
-                </label>
-              </div>
-              <div id="detail-back-container" class="aspect-[1.58/1] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
-                <span class="text-xs text-zinc-500">Nenhuma foto anexada</span>
-              </div>
-            </div>
-
-            <!-- Gerar Folha Unificada Frente + Verso -->
-            <button type="button" onclick="generateUnifiedSheet('share')" class="w-full py-3 px-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-              Gerar & Enviar Folha Frente + Verso (PNG)
+            <button onclick="copyAllFields()" class="w-full mt-4 py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-750 active:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-semibold flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              Copiar Anotações
             </button>
           </div>
         </div>
@@ -381,31 +374,48 @@
 
           <!-- Modelo de Documento -->
           <div>
-            <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Tipo de Documento (Modelo Rápido)</label>
+            <label class="block text-xs font-semibold text-zinc-400 mb-1.5">1. Escolha o Documento</label>
             <select id="form-template" onchange="applyTemplate()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none">
-              <option value="rg">RG / CIN (Nova Carteira de Identidade)</option>
-              <option value="cpf">CPF (Cadastro de Pessoa Física)</option>
-              <option value="cnh">CNH Digital (Habilitação)</option>
-              <option value="sus">Cartão do SUS (CNS)</option>
+              <option value="rg">RG / CIN (Identidade Digital ou Foto)</option>
+              <option value="cnh">CNH Digital (PDF ou Foto)</option>
+              <option value="cpf">CPF (Comprovante PDF / Foto)</option>
+              <option value="sus">Cartão do SUS (ConecteSUS)</option>
               <option value="titulo">Título de Eleitor (e-Título)</option>
-              <option value="residencia">Comprovante de Residência</option>
-              <option value="passaporte">Passaporte Brasileiro</option>
+              <option value="residencia">Comprovante de Residência (PDF / Foto)</option>
+              <option value="passaporte">Passaporte</option>
               <option value="ctps">Carteira de Trabalho (CTPS Digital)</option>
               <option value="vacinacao">Cartão de Vacinação</option>
               <option value="saude_plano">Plano de Saúde / Convênio</option>
-              <option value="custom">Outro / Personalizado</option>
+              <option value="custom">Outro Documento</option>
             </select>
           </div>
 
-          <!-- Nome do Cartão & Titular -->
+          <!-- Anexos Originais (PDF ou Imagem Frente e Verso) - Destaque Principal -->
+          <div class="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/30 space-y-2.5">
+            <label class="block text-xs font-bold text-emerald-300">2. Anexe o PDF Digital ou Foto Original</label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col items-center justify-center p-4 rounded-xl bg-zinc-950 border border-dashed border-emerald-500/50 hover:border-emerald-400 cursor-pointer text-center transition">
+                <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleFormImage(event, 'front')" />
+                <span id="form-front-status" class="text-xs text-white font-semibold">📎 PDF ou Frente</span>
+                <span class="text-[10px] text-zinc-400 mt-1">Toque para selecionar</span>
+              </label>
+              <label class="flex flex-col items-center justify-center p-4 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-emerald-400 cursor-pointer text-center transition">
+                <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleFormImage(event, 'back')" />
+                <span id="form-back-status" class="text-xs text-zinc-300 font-semibold">📎 Verso (Opcional)</span>
+                <span class="text-[10px] text-zinc-500 mt-1">Se tiver 2 lados</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Nome do Cartão & Titular (Opcional) -->
           <div class="grid grid-cols-1 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-zinc-400 mb-1">Título do Cartão *</label>
-              <input type="text" id="form-title" required placeholder="Ex: RG / Identidade Nacional" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+              <label class="block text-xs font-semibold text-zinc-400 mb-1">Nome do Cartão na Carteira *</label>
+              <input type="text" id="form-title" required placeholder="Ex: CNH Digital" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-zinc-400 mb-1">Nome Completo do Titular *</label>
-              <input type="text" id="form-holder" required placeholder="Ex: João Silva Santos" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+              <label class="block text-xs font-semibold text-zinc-400 mb-1">Titular / Observação Rápida (Opcional)</label>
+              <input type="text" id="form-holder" placeholder="Ex: Meu Documento (opcional)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
             </div>
           </div>
 
@@ -415,35 +425,20 @@
             <div id="color-picker" class="flex items-center gap-2.5 flex-wrap"></div>
           </div>
 
-          <!-- Campos Dinâmicos -->
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <label class="text-xs font-semibold text-zinc-400">Campos e Números do Documento</label>
-              <button type="button" onclick="addFormFieldRow()" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">+ Adicionar Campo</button>
+          <!-- Campos Dinâmicos (Colapsável / Opcional) -->
+          <details class="rounded-xl bg-zinc-950/70 border border-zinc-800/80 p-3">
+            <summary class="text-xs font-semibold text-zinc-400 cursor-pointer select-none">
+              + Adicionar número ou anotação em texto (Opcional)
+            </summary>
+            <div class="pt-3 space-y-2.5">
+              <div id="form-fields-container" class="space-y-2.5"></div>
+              <button type="button" onclick="addFormFieldRow()" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">+ Novo campo de texto</button>
             </div>
-            <div id="form-fields-container" class="space-y-2.5"></div>
-          </div>
+          </details>
 
-          <!-- Anexos de Imagem Frente e Verso -->
-          <div class="pt-2 border-t border-zinc-800/80">
-            <label class="block text-xs font-semibold text-zinc-400 mb-2">Fotos Digitalizadas (Opcional)</label>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="flex flex-col items-center justify-center p-3 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-emerald-500/60 cursor-pointer text-center transition">
-                <input type="file" accept="image/*" class="hidden" onchange="handleFormImage(event, 'front')" />
-                <span id="form-front-status" class="text-xs text-zinc-300 font-medium">📷 Anexar Frente</span>
-                <span class="text-[10px] text-zinc-500 mt-0.5">JPG, PNG ou WebP</span>
-              </label>
-              <label class="flex flex-col items-center justify-center p-3 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-emerald-500/60 cursor-pointer text-center transition">
-                <input type="file" accept="image/*" class="hidden" onchange="handleFormImage(event, 'back')" />
-                <span id="form-back-status" class="text-xs text-zinc-300 font-medium">📷 Anexar Verso</span>
-                <span class="text-[10px] text-zinc-500 mt-0.5">JPG, PNG ou WebP</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="pt-3">
+          <div class="pt-2">
             <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition shadow-lg">
-              Salvar na Carteira
+              Guardar na Carteira
             </button>
           </div>
         </form>
@@ -451,116 +446,14 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 5. MODAL DE BACKUP, PRIVACIDADE E CONFIGURAÇÕES                       -->
-    <!-- ===================================================================== -->
-    <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
-      <div class="bg-zinc-900 border-t sm:border border-zinc-800 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 space-y-4 animate-slide-up shadow-2xl">
-        <div class="flex items-center justify-between border-b border-zinc-800 pb-3.5">
-          <h2 class="text-lg font-bold text-white">Backup, PWA & Segurança</h2>
-          <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-          </button>
-        </div>
-
-        <div class="space-y-2.5">
-          <!-- Baixar Arquivo HTML Direto no Dispositivo -->
-          <button onclick="downloadStandaloneApp()" class="w-full p-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 flex items-center justify-between text-left transition shadow-lg">
-            <div>
-              <p class="text-sm font-bold">Baixar Carteira (.html) no Dispositivo</p>
-              <p class="text-xs text-zinc-900/80 font-medium">Salva o app completo para abrir offline no celular</p>
-            </div>
-            <svg class="w-5 h-5 text-zinc-950 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          </button>
-
-          <!-- Instalar no Celular (PWA) -->
-          <button onclick="openPwaGuideModal()" class="w-full p-3.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/35 flex items-center justify-between text-left transition">
-            <div>
-              <p class="text-sm font-semibold text-emerald-300">Instalar App no Celular (PWA)</p>
-              <p class="text-xs text-emerald-200/70">Adicione à tela inicial do Android ou iPhone</p>
-            </div>
-            <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-          </button>
-
-          <!-- Configurar Biometria / FaceID -->
-          <button onclick="registerBiometrics()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
-            <div>
-              <p class="text-sm font-semibold text-white">Ativar Biometria / FaceID</p>
-              <p id="biometric-status-text" class="text-xs text-zinc-400">Desbloqueio rápido com digital ou rosto (WebAuthn)</p>
-            </div>
-            <svg class="w-5 h-5 text-teal-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
-          </button>
-
-          <!-- Exportar JSON -->
-          <button onclick="exportBackup()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
-            <div>
-              <p class="text-sm font-semibold text-white">Exportar Backup (.json)</p>
-              <p class="text-xs text-zinc-400">Baixe uma cópia com todos os dados e fotos</p>
-            </div>
-            <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          </button>
-
-          <!-- Importar JSON -->
-          <label class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left cursor-pointer transition">
-            <div>
-              <p class="text-sm font-semibold text-white">Restaurar Backup (.json)</p>
-              <p class="text-xs text-zinc-400">Importar documentos de um arquivo salvo</p>
-            </div>
-            <svg class="w-5 h-5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-            <input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)" />
-          </label>
-
-          <!-- Alterar PIN -->
-          <button onclick="startChangePin()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
-            <div>
-              <p class="text-sm font-semibold text-white">Alterar PIN de Acesso</p>
-              <p class="text-xs text-zinc-400">Definir uma nova senha numérica de 4 dígitos</p>
-            </div>
-            <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-          </button>
-
-          <!-- Carregar Exemplos -->
-          <button onclick="loadSampleDocsOnly()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
-            <div>
-              <p class="text-sm font-semibold text-white">Adicionar Documentos de Exemplo</p>
-              <p class="text-xs text-zinc-400">Insere modelos fictícios de RG, CPF, CNH e SUS</p>
-            </div>
-            <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-          </button>
-
-          <!-- Apagar Tudo -->
-          <button onclick="openResetConfirm()" class="w-full p-3.5 rounded-2xl bg-rose-950/30 hover:bg-rose-950/50 border border-rose-900/50 flex items-center justify-between text-left transition">
-            <div>
-              <p class="text-sm font-semibold text-rose-400">Apagar Todos os Dados</p>
-              <p class="text-xs text-rose-300/70">Remove todos os documentos e redefine o PIN</p>
-            </div>
-            <svg class="w-5 h-5 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- 6. MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SUBSTITUI ALERT/CONFIRM)         -->
-    <!-- ===================================================================== -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
-      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-sm w-full p-6 space-y-4 animate-fade-in shadow-2xl">
-        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar ação</h3>
-        <p id="confirm-message" class="text-sm text-zinc-400 leading-relaxed">Tem certeza?</p>
-        <div class="flex gap-3 pt-2">
-          <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition">Cancelar</button>
-          <button id="confirm-action-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">Confirmar</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- 7. LIGHTBOX DE IMAGEM EM TELA CHEIA (ZOOM FRENTE/VERSO)               -->
+    <!-- 7. LIGHTBOX DE IMAGEM OU PDF EM TELA CHEIA                           -->
     <!-- ===================================================================== -->
     <div id="image-lightbox" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4" onclick="closeLightbox()">
-      <button class="absolute top-5 right-5 w-10 h-10 rounded-full bg-zinc-800 text-white flex items-center justify-center">
+      <button class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-zinc-800 text-white flex items-center justify-center shadow-lg">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
-      <img id="lightbox-img" src="" alt="Documento ampliado" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" onclick="event.stopPropagation()" />
+      <img id="lightbox-img" src="" alt="Documento ampliado" class="max-w-full max-h-[84vh] rounded-xl object-contain shadow-2xl" onclick="event.stopPropagation()" />
+      <iframe id="lightbox-pdf" src="" class="hidden w-full max-w-2xl h-[82vh] rounded-xl bg-white shadow-2xl" onclick="event.stopPropagation()"></iframe>
       <p id="lightbox-caption" class="text-xs text-zinc-400 mt-3">Toque fora para fechar</p>
     </div>
 
@@ -732,6 +625,79 @@
           Baixar Arquivo Offline (.html)
         </button>
         <button onclick="closePwaGuideModal()" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">Entendi</button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 12. MODAL DE CONFIGURAÇÕES, BACKUP E DOWNLOAD DO APP                  -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-zinc-900 border-t sm:border border-zinc-800 w-full max-w-md max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up shadow-2xl">
+        <div class="p-5 border-b border-zinc-800 flex items-center justify-between">
+          <h2 class="text-lg font-bold text-white">Configurações & Backup</h2>
+          <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-3 text-xs">
+          <button onclick="downloadStandaloneApp()" class="w-full p-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold flex items-center justify-between transition shadow-lg">
+            <span>Baixar Carteira (.html) no Dispositivo</span>
+            <span>⬇️</span>
+          </button>
+
+          <button onclick="openPwaGuideModal()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-left flex items-center justify-between transition">
+            <div>
+              <p class="font-semibold text-white">Instalar na Tela Inicial</p>
+              <p class="text-zinc-400 text-[11px]">Guia rápido Android e iPhone</p>
+            </div>
+            <span class="text-emerald-400 font-bold">→</span>
+          </button>
+
+          <button onclick="registerBiometrics()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-left flex items-center justify-between transition">
+            <div>
+              <p class="font-semibold text-white">Biometria / FaceID</p>
+              <p id="biometric-status-text" class="text-zinc-400 text-[11px]">Desbloqueio rápido com digital ou rosto</p>
+            </div>
+            <span class="text-emerald-400 font-bold">Ativar</span>
+          </button>
+
+          <button onclick="startChangePin()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-left flex items-center justify-between transition">
+            <div>
+              <p class="font-semibold text-white">Alterar PIN de 4 Dígitos</p>
+              <p class="text-zinc-400 text-[11px]">Definir nova senha numérica</p>
+            </div>
+            <span class="text-zinc-400 font-bold">→</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button onclick="exportBackup()" class="p-3 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 font-semibold text-zinc-200 transition">
+              Exportar Backup
+            </button>
+            <label class="p-3 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 font-semibold text-zinc-200 text-center cursor-pointer transition">
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)" />
+              Restaurar Backup
+            </label>
+          </div>
+
+          <button onclick="openResetConfirm()" class="w-full p-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-semibold transition">
+            Zerar Carteira (Apagar Tudo)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 13. MODAL DE CONFIRMAÇÃO GENÉRICO                                     -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-sm w-full p-6 space-y-4 animate-fade-in shadow-2xl">
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar Ação</h3>
+        <p id="confirm-message" class="text-xs text-zinc-400 leading-relaxed"></p>
+        <div class="flex items-center gap-2.5 pt-2">
+          <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">Cancelar</button>
+          <button id="confirm-action-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">Confirmar</button>
+        </div>
       </div>
     </div>
 
@@ -1411,8 +1377,15 @@
 
       stack.innerHTML = filtered.map((doc, idx) => {
         const theme = CARD_THEMES[doc.theme] || CARD_THEMES.emerald;
-        const primaryField = (doc.fields && doc.fields[0]) || { label: 'TITULAR', value: doc.holder };
-        const hasPhoto = Boolean(doc.frontImage || doc.backImage);
+        const primaryField = (doc.fields && doc.fields.find(f => f.value)) || null;
+        const isFrontPdf = isPdfDataUrl(doc.frontImage);
+        const isBackPdf = isPdfDataUrl(doc.backImage);
+        const hasAnyFile = Boolean(doc.frontImage || doc.backImage);
+
+        let fileLabel = 'TOQUE PARA ABRIR';
+        if (isFrontPdf || isBackPdf) fileLabel = '📄 DOCUMENTO PDF ORIGINAL';
+        else if (doc.frontImage && doc.backImage) fileLabel = '🖼️ FRENTE E VERSO ANEXADOS';
+        else if (doc.frontImage) fileLabel = '🖼️ DOCUMENTO DIGITALIZADO';
 
         return `
           <article onclick="openDetailModal('${doc.id}')" style="z-index: ${idx + 1}" class="wallet-card rounded-3xl bg-gradient-to-br ${theme.gradient} p-5 text-white shadow-2xl border border-white/15 card-gloss">
@@ -1423,23 +1396,24 @@
                 </div>
                 <div class="min-w-0">
                   <h2 class="text-base font-bold leading-tight truncate">${escapeHTML(doc.title)}</h2>
-                  <p class="text-[11px] text-white/75 truncate uppercase tracking-wide">${escapeHTML(doc.holder)}</p>
+                  <p class="text-[11px] text-white/75 truncate uppercase tracking-wide">${escapeHTML(doc.holder || 'Documento Pessoal')}</p>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                ${hasPhoto ? `<span title="Possui foto anexada" class="text-[10px] bg-black/25 px-2 py-0.5 rounded-full">📷</span>` : ''}
                 <span class="text-[10px] font-bold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full">${theme.badge}</span>
               </div>
             </div>
 
-            <div class="mt-6 pt-3 border-t border-white/15 flex items-end justify-between gap-2">
+            <div class="mt-6 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <p class="text-[10px] uppercase tracking-wider text-white/70">${escapeHTML(doc.highlightLabel || primaryField.label)}</p>
-                <p class="font-mono text-base sm:text-lg font-semibold tracking-wider truncate mt-0.5">${escapeHTML(doc.highlightValue || primaryField.value || '—')}</p>
+                <p class="text-[10px] uppercase tracking-wider text-white/75 font-semibold">${primaryField ? escapeHTML(primaryField.label) : fileLabel}</p>
+                <p class="font-mono text-sm sm:text-base font-semibold tracking-wider truncate mt-0.5">
+                  ${primaryField ? escapeHTML(primaryField.value) : (hasAnyFile ? (doc.frontName || 'Arquivo pronto para abrir') : 'Nenhum arquivo anexado')}
+                </p>
               </div>
-              ${primaryField.value ? `
-                <button type="button" onclick="event.stopPropagation(); copyText('${escapeAttr(primaryField.value)}', '${escapeAttr(primaryField.label)}')" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-xs font-semibold backdrop-blur-sm transition">
-                  Copiar
+              ${hasAnyFile ? `
+                <button type="button" onclick="event.stopPropagation(); quickShareDocById('${doc.id}')" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 text-xs font-bold backdrop-blur-sm transition">
+                  Enviar
                 </button>
               ` : ''}
             </div>
@@ -1449,8 +1423,12 @@
     }
 
     // =========================================================================
-    // MODAL DE DETALHES DO DOCUMENTO
+    // MODAL DE DETALHES DO DOCUMENTO (FOCO NOS ARQUIVOS ORIGINAIS)
     // =========================================================================
+    function isPdfDataUrl(dataUrl) {
+      return typeof dataUrl === 'string' && dataUrl.startsWith('data:application/pdf');
+    }
+
     function openDetailModal(id) {
       const doc = documents.find(d => d.id === id);
       if (!doc) return;
@@ -1463,53 +1441,121 @@
       document.getElementById('detail-badge').textContent = theme.badge;
       document.getElementById('detail-icon').innerHTML = getCategoryIcon(doc.category);
       document.getElementById('detail-title').textContent = doc.title;
-      document.getElementById('detail-holder').textContent = doc.holder;
+      document.getElementById('detail-holder').textContent = doc.holder || 'Documento Digital';
 
       const hasPhotos = Boolean(doc.frontImage || doc.backImage);
       document.getElementById('photo-indicator').classList.toggle('hidden', !hasPhotos);
 
-      // Renderiza campos
+      // Mostra botão de juntar frente+verso apenas se houver imagens (não PDF)
+      const hasAnyImage = (doc.frontImage && !isPdfDataUrl(doc.frontImage)) || (doc.backImage && !isPdfDataUrl(doc.backImage));
+      const unifiedBtn = document.getElementById('btn-unified-sheet');
+      if (unifiedBtn) unifiedBtn.classList.toggle('hidden', !hasAnyImage);
+
+      // Renderiza campos opcionais
       const fieldsList = document.getElementById('detail-fields-list');
-      fieldsList.innerHTML = (doc.fields || []).map(f => `
-        <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800/90 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-[11px] font-medium text-zinc-400">${escapeHTML(f.label)}</p>
-            <p class="text-sm font-mono font-semibold text-zinc-100 break-all mt-0.5">${escapeHTML(f.value || '—')}</p>
-          </div>
-          ${f.value ? `
+      const filledFields = (doc.fields || []).filter(f => f.value);
+      if (filledFields.length === 0) {
+        fieldsList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">Nenhuma anotação em texto cadastrada neste documento.</p>`;
+      } else {
+        fieldsList.innerHTML = filledFields.map(f => `
+          <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800/90 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[11px] font-medium text-zinc-400">${escapeHTML(f.label)}</p>
+              <p class="text-sm font-mono font-semibold text-zinc-100 break-all mt-0.5">${escapeHTML(f.value)}</p>
+            </div>
             <button type="button" onclick="copyText('${escapeAttr(f.value)}', '${escapeAttr(f.label)}')" class="shrink-0 p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-emerald-400 transition" title="Copiar">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
             </button>
-          ` : ''}
-        </div>
-      `).join('');
+          </div>
+        `).join('');
+      }
 
       renderDetailPhotos(doc);
-      switchDetailTab('data');
+      // Abre direto na aba de Arquivos Originais (PDF / Foto)
+      switchDetailTab('photos');
       document.getElementById('detail-modal').classList.remove('hidden');
     }
 
+    function renderAttachmentPreview(container, dataUrl, fileName, side, docTitle) {
+      if (!dataUrl) {
+        container.innerHTML = `<span class="text-xs text-zinc-500">Nenhum arquivo anexado</span>`;
+        return;
+      }
+
+      if (isPdfDataUrl(dataUrl)) {
+        const label = fileName || `${docTitle} (${side === 'front' ? 'Principal' : 'Verso'}).pdf`;
+        container.innerHTML = `
+          <div class="w-full p-4 flex flex-col items-center justify-center text-center gap-2.5">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center font-extrabold text-xs">
+              PDF
+            </div>
+            <p class="text-xs font-semibold text-zinc-200 break-all px-2">${escapeHTML(label)}</p>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" onclick="openLightbox('${dataUrl}', '${escapeAttr(label)}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition">
+                Abrir PDF
+              </button>
+              <button type="button" onclick="downloadSingleAttachment('${side}')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">
+                Baixar
+              </button>
+              <button type="button" onclick="removeDocPhoto('${side}')" class="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold transition">
+                Remover
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        const caption = `${side === 'front' ? 'Frente' : 'Verso'} — ${docTitle}`;
+        container.innerHTML = `
+          <img src="${dataUrl}" alt="${escapeAttr(caption)}" onclick="openLightbox('${dataUrl}', '${escapeAttr(caption)}')" class="w-full max-h-64 object-contain cursor-zoom-in bg-black" />
+          <div class="absolute bottom-2 left-2 bg-black/70 text-white text-[10px] px-2 py-0.5 rounded-md pointer-events-none">Toque para ampliar</div>
+          <button type="button" onclick="removeDocPhoto('${side}')" class="absolute top-2 right-2 bg-black/75 hover:bg-rose-600 text-white text-[10px] px-2.5 py-1 rounded-lg transition">Remover</button>
+        `;
+      }
+    }
+
     function renderDetailPhotos(doc) {
-      const frontContainer = document.getElementById('detail-front-container');
-      const backContainer = document.getElementById('detail-back-container');
+      renderAttachmentPreview(
+        document.getElementById('detail-front-container'),
+        doc.frontImage,
+        doc.frontName,
+        'front',
+        doc.title
+      );
+      renderAttachmentPreview(
+        document.getElementById('detail-back-container'),
+        doc.backImage,
+        doc.backName,
+        'back',
+        doc.title
+      );
+    }
 
-      if (doc.frontImage) {
-        frontContainer.innerHTML = `
-          <img src="${doc.frontImage}" alt="Frente" onclick="openLightbox('${doc.frontImage}', 'Frente — ${escapeAttr(doc.title)}')" class="w-full h-full object-cover cursor-zoom-in" />
-          <button type="button" onclick="removeDocPhoto('front')" class="absolute top-2 right-2 bg-black/70 hover:bg-rose-600 text-white text-[10px] px-2 py-1 rounded-lg transition">Remover</button>
-        `;
-      } else {
-        frontContainer.innerHTML = `<span class="text-xs text-zinc-500">Nenhuma foto anexada</span>`;
-      }
+    function downloadSingleAttachment(side) {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      const dataUrl = side === 'front' ? doc.frontImage : doc.backImage;
+      if (!dataUrl) return;
+      const isPdf = isPdfDataUrl(dataUrl);
+      const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const fallbackName = `${slug}-${side === 'front' ? 'frente' : 'verso'}.${isPdf ? 'pdf' : 'jpg'}`;
+      const fileName = (side === 'front' ? doc.frontName : doc.backName) || fallbackName;
 
-      if (doc.backImage) {
-        backContainer.innerHTML = `
-          <img src="${doc.backImage}" alt="Verso" onclick="openLightbox('${doc.backImage}', 'Verso — ${escapeAttr(doc.title)}')" class="w-full h-full object-cover cursor-zoom-in" />
-          <button type="button" onclick="removeDocPhoto('back')" class="absolute top-2 right-2 bg-black/70 hover:bg-rose-600 text-white text-[10px] px-2 py-1 rounded-lg transition">Remover</button>
-        `;
-      } else {
-        backContainer.innerHTML = `<span class="text-xs text-zinc-500">Nenhuma foto anexada</span>`;
-      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Arquivo baixado!');
+    }
+
+    async function shareOriginalFiles() {
+      await shareDocRawImages();
+    }
+
+    async function quickShareDocById(id) {
+      activeDocId = id;
+      await shareDocRawImages();
     }
 
     function switchDetailTab(tab) {
@@ -1552,9 +1598,14 @@
       const doc = documents.find(d => d.id === activeDocId);
       if (!doc) return;
 
-      const compressed = await compressImageToBase64(file);
-      if (side === 'front') doc.frontImage = compressed;
-      else doc.backImage = compressed;
+      const processed = await processAttachmentFile(file);
+      if (side === 'front') {
+        doc.frontImage = processed;
+        doc.frontName = file.name;
+      } else {
+        doc.backImage = processed;
+        doc.backName = file.name;
+      }
       doc.updatedAt = Date.now();
 
       await dbPutDoc(doc);
@@ -1562,14 +1613,19 @@
       renderDetailPhotos(doc);
       document.getElementById('photo-indicator').classList.remove('hidden');
       renderCards();
-      showToast('Foto anexada com sucesso!');
+      showToast('Arquivo anexado com sucesso!');
     }
 
     async function removeDocPhoto(side) {
       const doc = documents.find(d => d.id === activeDocId);
       if (!doc) return;
-      if (side === 'front') doc.frontImage = null;
-      else doc.backImage = null;
+      if (side === 'front') {
+        doc.frontImage = null;
+        doc.frontName = null;
+      } else {
+        doc.backImage = null;
+        doc.backName = null;
+      }
       doc.updatedAt = Date.now();
 
       await dbPutDoc(doc);
@@ -1577,7 +1633,7 @@
       renderDetailPhotos(doc);
       document.getElementById('photo-indicator').classList.toggle('hidden', !(doc.frontImage || doc.backImage));
       renderCards();
-      showToast('Foto removida.');
+      showToast('Arquivo removido.');
     }
 
     function requestDeleteCurrentDoc() {
@@ -1632,23 +1688,31 @@
         document.getElementById('form-doc-id').value = docToEdit.id;
         document.getElementById('form-template').value = docToEdit.template || 'custom';
         document.getElementById('form-title').value = docToEdit.title;
-        document.getElementById('form-holder').value = docToEdit.holder;
+        document.getElementById('form-holder').value = docToEdit.holder || '';
         selectCardTheme(docToEdit.theme || 'emerald');
         formFrontImage = docToEdit.frontImage || null;
         formBackImage = docToEdit.backImage || null;
+        window.__formFrontName = docToEdit.frontName || null;
+        window.__formBackName = docToEdit.backName || null;
 
         (docToEdit.fields || []).forEach(f => addFormFieldRow(f.label, f.value));
       } else {
-        document.getElementById('form-modal-title').textContent = 'Novo Documento';
+        document.getElementById('form-modal-title').textContent = 'Adicionar Documento';
         document.getElementById('form-doc-id').value = '';
         document.getElementById('form-template').value = 'rg';
         formFrontImage = null;
         formBackImage = null;
+        window.__formFrontName = null;
+        window.__formBackName = null;
         applyTemplate();
       }
 
-      document.getElementById('form-front-status').textContent = formFrontImage ? '✅ Frente anexada' : '📷 Anexar Frente';
-      document.getElementById('form-back-status').textContent = formBackImage ? '✅ Verso anexado' : '📷 Anexar Verso';
+      document.getElementById('form-front-status').textContent = formFrontImage
+        ? `✅ ${window.__formFrontName || 'Arquivo anexado'}`
+        : '📎 PDF ou Frente';
+      document.getElementById('form-back-status').textContent = formBackImage
+        ? `✅ ${window.__formBackName || 'Verso anexado'}`
+        : '📎 Verso (Opcional)';
       document.getElementById('form-modal').classList.remove('hidden');
     }
 
@@ -1691,13 +1755,15 @@
     async function handleFormImage(event, side) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      const compressed = await compressImageToBase64(file);
+      const processed = await processAttachmentFile(file);
       if (side === 'front') {
-        formFrontImage = compressed;
-        document.getElementById('form-front-status').textContent = '✅ Frente anexada';
+        formFrontImage = processed;
+        window.__formFrontName = file.name;
+        document.getElementById('form-front-status').textContent = `✅ ${file.name}`;
       } else {
-        formBackImage = compressed;
-        document.getElementById('form-back-status').textContent = '✅ Verso anexado';
+        formBackImage = processed;
+        window.__formBackName = file.name;
+        document.getElementById('form-back-status').textContent = `✅ ${file.name}`;
       }
     }
 
@@ -1718,7 +1784,7 @@
         }
       });
 
-      const primary = fields[0] || { label: 'TITULAR', value: holder };
+      const primary = fields.find(f => f.value) || null;
 
       const docObj = {
         id,
@@ -1727,11 +1793,13 @@
         title,
         holder,
         theme: selectedTheme,
-        highlightLabel: primary.label,
-        highlightValue: primary.value,
+        highlightLabel: primary ? primary.label : '',
+        highlightValue: primary ? primary.value : '',
         fields,
         frontImage: formFrontImage,
         backImage: formBackImage,
+        frontName: window.__formFrontName || null,
+        backName: window.__formBackName || null,
         updatedAt: Date.now()
       };
 
@@ -1739,7 +1807,7 @@
       documents = await dbGetAllDocs();
       closeFormModal();
       renderCards();
-      showToast('Documento salvo na carteira!');
+      showToast('Documento guardado na carteira!');
     }
 
     // =========================================================================
@@ -1884,11 +1952,17 @@
 
       const files = [];
       const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      if (doc.frontImage) files.push(dataURLtoFile(doc.frontImage, `${slug}-frente.jpg`));
-      if (doc.backImage) files.push(dataURLtoFile(doc.backImage, `${slug}-verso.jpg`));
+      if (doc.frontImage) {
+        const ext = isPdfDataUrl(doc.frontImage) ? 'pdf' : 'jpg';
+        files.push(dataURLtoFile(doc.frontImage, doc.frontName || `${slug}-frente.${ext}`));
+      }
+      if (doc.backImage) {
+        const ext = isPdfDataUrl(doc.backImage) ? 'pdf' : 'jpg';
+        files.push(dataURLtoFile(doc.backImage, doc.backName || `${slug}-verso.${ext}`));
+      }
 
       if (files.length === 0) {
-        showToast('Anexe fotos na aba "Frente & Verso" primeiro.');
+        showToast('Anexe o PDF ou a foto do documento primeiro.');
         switchDetailTab('photos');
         return;
       }
@@ -1897,7 +1971,7 @@
         try {
           await navigator.share({
             title: doc.title,
-            text: `${doc.title} — ${doc.holder}`,
+            text: doc.holder ? `${doc.title} — ${doc.holder}` : doc.title,
             files
           });
           return;
@@ -1906,7 +1980,7 @@
         }
       }
 
-      // Fallback: download direto das imagens
+      // Fallback: download direto dos arquivos
       files.forEach(file => {
         const url = URL.createObjectURL(file);
         const a = document.createElement('a');
@@ -1917,7 +1991,7 @@
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       });
-      showToast('Imagem(ns) baixada(s) no dispositivo!');
+      showToast('Arquivo(s) baixado(s) no dispositivo!');
     }
 
     function loadImageElement(src) {
@@ -2297,19 +2371,24 @@
       const files = [];
       chosen.forEach(doc => {
         const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        if (doc.frontImage) files.push(dataURLtoFile(doc.frontImage, `${slug}-frente.jpg`));
-        if (doc.backImage) files.push(dataURLtoFile(doc.backImage, `${slug}-verso.jpg`));
+        if (doc.frontImage) {
+          const ext = isPdfDataUrl(doc.frontImage) ? 'pdf' : 'jpg';
+          files.push(dataURLtoFile(doc.frontImage, doc.frontName || `${slug}-frente.${ext}`));
+        }
+        if (doc.backImage) {
+          const ext = isPdfDataUrl(doc.backImage) ? 'pdf' : 'jpg';
+          files.push(dataURLtoFile(doc.backImage, doc.backName || `${slug}-verso.${ext}`));
+        }
       });
 
       closeKitModal();
-
-      if (navigator.share) {
+      if (files.length > 0 && navigator.canShare && navigator.canShare({ files })) {
         try {
-          if (files.length > 0 && navigator.canShare && navigator.canShare({ files })) {
-            await navigator.share({ title: 'Kit de Documentos Pessoais', text, files });
-          } else {
-            await navigator.share({ title: 'Kit de Documentos Pessoais', text });
-          }
+          await navigator.share({
+            title: 'Kit de Documentos',
+            text,
+            files
+          });
           return;
         } catch (err) {
           if (err.name === 'AbortError') return;
@@ -2434,7 +2513,19 @@
       document.body.removeChild(textarea);
     }
 
-    function compressImageToBase64(file, maxWidth = 1280, quality = 0.82) {
+    function processAttachmentFile(file) {
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      return compressImageToBase64(file, 1600, 0.88);
+    }
+
+    function compressImageToBase64(file, maxWidth = 1600, quality = 0.88) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -2457,13 +2548,25 @@
     }
 
     function openLightbox(src, caption = '') {
-      document.getElementById('lightbox-img').src = src;
+      const imgEl = document.getElementById('lightbox-img');
+      const pdfEl = document.getElementById('lightbox-pdf');
+      if (isPdfDataUrl(src)) {
+        imgEl.classList.add('hidden');
+        pdfEl.classList.remove('hidden');
+        pdfEl.src = src;
+      } else {
+        pdfEl.classList.add('hidden');
+        pdfEl.src = '';
+        imgEl.classList.remove('hidden');
+        imgEl.src = src;
+      }
       document.getElementById('lightbox-caption').textContent = caption || 'Toque fora para fechar';
       document.getElementById('image-lightbox').classList.remove('hidden');
     }
 
     function closeLightbox() {
       document.getElementById('image-lightbox').classList.add('hidden');
+      document.getElementById('lightbox-pdf').src = '';
     }
 
     function showConfirm(title, message, onConfirm) {
