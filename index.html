@@ -299,12 +299,18 @@
 
             <!-- Arquivo Principal / Frente (PDF ou Imagem) -->
             <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-zinc-300">Arquivo Principal / Frente (PDF ou Foto)</span>
-                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
-                  <input type="file" accept="*/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
-                  + Anexar / Trocar
-                </label>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold text-zinc-300">Arquivo Principal / Frente</span>
+                <div class="flex items-center gap-2">
+                  <label class="text-[11px] bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
+                    <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
+                    📄 PDF
+                  </label>
+                  <label class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
+                    <input type="file" accept="image/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
+                    🖼️ Foto
+                  </label>
+                </div>
               </div>
               <div id="detail-front-container" class="min-h-[190px] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
                 <span class="text-xs text-zinc-500">Nenhum arquivo anexado</span>
@@ -313,12 +319,18 @@
 
             <!-- Verso (Opcional — para documentos frente e verso) -->
             <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-zinc-300">Verso do Documento (Opcional)</span>
-                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
-                  <input type="file" accept="*/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
-                  + Anexar / Trocar
-                </label>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold text-zinc-300">Verso (Opcional)</span>
+                <div class="flex items-center gap-2">
+                  <label class="text-[11px] bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
+                    <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
+                    📄 PDF
+                  </label>
+                  <label class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
+                    <input type="file" accept="image/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
+                    🖼️ Foto
+                  </label>
+                </div>
               </div>
               <div id="detail-back-container" class="min-h-[150px] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
                 <span class="text-xs text-zinc-500">Nenhum verso anexado</span>
@@ -393,17 +405,32 @@
           <!-- Anexos Originais (PDF ou Imagem Frente e Verso) - Destaque Principal -->
           <div class="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/30 space-y-2.5">
             <label class="block text-xs font-bold text-emerald-300">2. Anexe o PDF Digital ou Foto Original</label>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="flex flex-col items-center justify-center p-4 rounded-xl bg-zinc-950 border border-dashed border-emerald-500/50 hover:border-emerald-400 cursor-pointer text-center transition">
-                <input type="file" accept="*/*" class="hidden" onchange="handleFormImage(event, 'front')" />
-                <span id="form-front-status" class="text-xs text-white font-semibold">📎 PDF ou Frente</span>
-                <span class="text-[10px] text-zinc-400 mt-1">Toque para selecionar</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="flex flex-col items-center justify-center p-3.5 rounded-xl bg-zinc-950 border border-dashed border-rose-500/50 hover:border-rose-400 cursor-pointer text-center transition">
+                <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleFormImage(event, 'front')" />
+                <span class="text-xs text-rose-300 font-bold">📄 Selecionar PDF</span>
+                <span class="text-[10px] text-zinc-400 mt-1">Abre pasta Downloads</span>
               </label>
-              <label class="flex flex-col items-center justify-center p-4 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-emerald-400 cursor-pointer text-center transition">
-                <input type="file" accept="*/*" class="hidden" onchange="handleFormImage(event, 'back')" />
-                <span id="form-back-status" class="text-xs text-zinc-300 font-semibold">📎 Verso (Opcional)</span>
-                <span class="text-[10px] text-zinc-500 mt-1">Se tiver 2 lados</span>
+              <label class="flex flex-col items-center justify-center p-3.5 rounded-xl bg-zinc-950 border border-dashed border-emerald-500/50 hover:border-emerald-400 cursor-pointer text-center transition">
+                <input type="file" accept="image/*" class="hidden" onchange="handleFormImage(event, 'front')" />
+                <span class="text-xs text-emerald-300 font-bold">🖼️ Foto / Print</span>
+                <span class="text-[10px] text-zinc-400 mt-1">Abre Galeria / Câmera</span>
               </label>
+            </div>
+            <p id="form-front-status" class="text-center text-xs text-zinc-300 font-medium pt-0.5">Nenhum arquivo principal anexado</p>
+
+            <div class="pt-1 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+              <span id="form-back-status" class="text-[11px] text-zinc-400 truncate">Verso (opcional): nenhum</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <label class="text-[11px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-rose-300 font-semibold cursor-pointer">
+                  <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleFormImage(event, 'back')" />
+                  + PDF Verso
+                </label>
+                <label class="text-[11px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-emerald-300 font-semibold cursor-pointer">
+                  <input type="file" accept="image/*" class="hidden" onchange="handleFormImage(event, 'back')" />
+                  + Foto Verso
+                </label>
+              </div>
             </div>
           </div>
 
@@ -675,7 +702,7 @@
               Exportar Backup
             </button>
             <label class="p-3 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 font-semibold text-zinc-200 text-center cursor-pointer transition">
-              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)" />
+              <input type="file" accept="*/*" class="hidden" onchange="importBackup(event)" />
               Restaurar Backup
             </label>
           </div>
@@ -1708,11 +1735,11 @@
       }
 
       document.getElementById('form-front-status').textContent = formFrontImage
-        ? `✅ ${window.__formFrontName || 'Arquivo anexado'}`
-        : '📎 PDF ou Frente';
+        ? `✅ Principal: ${window.__formFrontName || 'Arquivo anexado'}`
+        : 'Nenhum arquivo principal anexado';
       document.getElementById('form-back-status').textContent = formBackImage
-        ? `✅ ${window.__formBackName || 'Verso anexado'}`
-        : '📎 Verso (Opcional)';
+        ? `✅ Verso: ${window.__formBackName || 'Anexado'}`
+        : 'Verso (opcional): nenhum';
       document.getElementById('form-modal').classList.remove('hidden');
     }
 
@@ -1759,11 +1786,11 @@
       if (side === 'front') {
         formFrontImage = processed;
         window.__formFrontName = file.name;
-        document.getElementById('form-front-status').textContent = `✅ ${file.name}`;
+        document.getElementById('form-front-status').textContent = `✅ Principal: ${file.name}`;
       } else {
         formBackImage = processed;
         window.__formBackName = file.name;
-        document.getElementById('form-back-status').textContent = `✅ ${file.name}`;
+        document.getElementById('form-back-status').textContent = `✅ Verso: ${file.name}`;
       }
     }
 
