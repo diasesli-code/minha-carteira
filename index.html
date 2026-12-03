@@ -1100,10 +1100,223 @@
     let currentFilter = 'all';
     let isExpandedView = false;
     let activeDocId = null;
+    let selectedTheme = 'emerald';
+    let formFrontImage = null;
+    let formBackImage = null;
+    let presentationLightMode = false;
+    let deferredInstallPrompt = null;
 
     // Controle de PIN e Biometria
     const PIN_STORAGE_KEY = 'carteira_digital_pin';
-// ... existing code ... -->
+    const BIO_CRED_KEY = 'carteira_digital_bio_id';
+    let pinBuffer = '';
+    let tempNewPin = '';
+    let pinMode = 'unlock'; // 'create' | 'confirm' | 'unlock'
+
+    // =========================================================================
+    // SISTEMA DE BLOQUEIO POR PIN & BIOMETRIA (WEBAUTHN)
+    // =========================================================================
+    function setupPinScreen() {
+      const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+      pinBuffer = '';
+      tempNewPin = '';
+      updatePinDots();
+      document.getElementById('lock-error').textContent = '';
+
+      if (!savedPin) {
+        pinMode = 'create';
+        document.getElementById('lock-title').textContent = 'Criar PIN de Acesso';
+        document.getElementById('lock-subtitle').textContent = 'Escolha uma senha de 4 dígitos para proteger seus documentos';
+        document.getElementById('btn-reset-pin-lock').classList.add('hidden');
+        document.getElementById('demo-mode-box').classList.remove('hidden');
+        document.getElementById('btn-biometric-unlock').classList.add('hidden');
+      } else {
+        pinMode = 'unlock';
+        document.getElementById('lock-title').textContent = 'Carteira Bloqueada';
+        document.getElementById('lock-subtitle').textContent = 'Digite seu PIN de 4 dígitos para desbloquear';
+        document.getElementById('btn-reset-pin-lock').classList.remove('hidden');
+        document.getElementById('demo-mode-box').classList.add('hidden');
+        const hasBio = Boolean(localStorage.getItem(BIO_CRED_KEY));
+        document.getElementById('btn-biometric-unlock').classList.toggle('hidden', !hasBio);
+      }
+    }
+
+    function updatePinDots(isError = false) {
+      const dots = document.querySelectorAll('#pin-dots .pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('bg-emerald-400', 'border-emerald-400', 'bg-rose-500', 'border-rose-500', 'scale-110');
+        if (isError) {
+          dot.classList.add('bg-rose-500', 'border-rose-500');
+        } else if (idx < pinBuffer.length) {
+          dot.classList.add('bg-emerald-400', 'border-emerald-400', 'scale-110');
+        }
+      });
+    }
+
+    function pressDigit(digit) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += String(digit);
+      document.getElementById('lock-error').textContent = '';
+      updatePinDots();
+
+      if (pinBuffer.length === 4) {
+        setTimeout(handlePinComplete, 140);
+      }
+    }
+
+    function deleteDigit() {
+      if (pinBuffer.length === 0) return;
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    }
+
+    function triggerPinError(msg) {
+      const dotsContainer = document.getElementById('pin-dots');
+      document.getElementById('lock-error').textContent = msg;
+      updatePinDots(true);
+      dotsContainer.classList.remove('animate-shake');
+      void dotsContainer.offsetWidth;
+      dotsContainer.classList.add('animate-shake');
+      setTimeout(() => {
+        pinBuffer = '';
+        updatePinDots(false);
+      }, 450);
+    }
+
+    function handlePinComplete() {
+      const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+
+      if (pinMode === 'create') {
+        tempNewPin = pinBuffer;
+        pinBuffer = '';
+        pinMode = 'confirm';
+        updatePinDots();
+        document.getElementById('lock-title').textContent = 'Confirme o PIN';
+        document.getElementById('lock-subtitle').textContent = 'Digite novamente os mesmos 4 dígitos';
+        return;
+      }
+
+      if (pinMode === 'confirm') {
+        if (pinBuffer === tempNewPin) {
+          localStorage.setItem(PIN_STORAGE_KEY, pinBuffer);
+          unlockSuccess();
+          showToast('PIN configurado com sucesso!');
+        } else {
+          pinMode = 'create';
+          tempNewPin = '';
+          document.getElementById('lock-title').textContent = 'Criar PIN de Acesso';
+          document.getElementById('lock-subtitle').textContent = 'Escolha uma senha de 4 dígitos para proteger seus documentos';
+          triggerPinError('Os PINs não coincidem. Tente novamente.');
+        }
+        return;
+      }
+
+      if (pinMode === 'unlock') {
+        if (pinBuffer === savedPin) {
+          unlockSuccess();
+        } else {
+          triggerPinError('PIN incorreto. Tente novamente.');
+        }
+      }
+    }
+
+    function unlockSuccess() {
+      pinBuffer = '';
+      document.getElementById('lock-screen').classList.add('hidden');
+      renderCards();
+    }
+
+    function lockWallet() {
+      setupPinScreen();
+      document.getElementById('lock-screen').classList.remove('hidden');
+    }
+
+    async function activateDemoMode() {
+      localStorage.setItem(PIN_STORAGE_KEY, '1234');
+      if (documents.length === 0) {
+        for (const doc of SAMPLE_DOCUMENTS) {
+          await dbPutDoc(doc);
+        }
+        documents = await dbGetAllDocs();
+      }
+      unlockSuccess();
+      showToast('Modo Exemplo ativado (PIN: 1234)');
+    }
+
+    function updateBiometricUI() {
+      const statusEl = document.getElementById('biometric-status-text');
+      if (!statusEl) return;
+      const hasBio = Boolean(localStorage.getItem(BIO_CRED_KEY));
+      statusEl.textContent = hasBio
+        ? 'Ativada neste dispositivo (toque para reconfigurar)'
+        : 'Desbloqueio rápido com digital ou rosto (WebAuthn)';
+    }
+
+    async function registerBiometrics() {
+      if (!window.PublicKeyCredential) {
+        showToast('Biometria não suportada neste navegador.');
+        return;
+      }
+      try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const userId = new Uint8Array(16);
+        crypto.getRandomValues(userId);
+
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: 'Minha Carteira Digital' },
+            user: {
+              id: userId,
+              name: 'titular@carteira.local',
+              displayName: 'Titular da Carteira'
+            },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+            authenticatorSelection: {
+              authenticatorAttachment: 'platform',
+              userVerification: 'required'
+            },
+            timeout: 60000
+          }
+        });
+
+        if (cred && cred.rawId) {
+          const b64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+          localStorage.setItem(BIO_CRED_KEY, b64);
+          updateBiometricUI();
+          showToast('Biometria / FaceID ativada!');
+        }
+      } catch (err) {
+        showToast('Não foi possível ativar biometria neste ambiente.');
+      }
+    }
+
+    async function unlockWithBiometrics() {
+      const storedB64 = localStorage.getItem(BIO_CRED_KEY);
+      if (!storedB64 || !window.PublicKeyCredential) {
+        showToast('Use seu PIN de 4 dígitos.');
+        return;
+      }
+      try {
+        const rawId = Uint8Array.from(atob(storedB64), c => c.charCodeAt(0));
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+
+        await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ type: 'public-key', id: rawId }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+        unlockSuccess();
+      } catch (err) {
+        showToast('Falha na leitura biométrica. Digite o PIN.');
+      }
+    }
+
     function startChangePin() {
       closeSettingsModal();
       localStorage.removeItem(PIN_STORAGE_KEY);
@@ -2189,4 +2402,132 @@
 
     // =========================================================================
     // UTILITÁRIOS (CÓPIA, COMPRESSÃO DE IMAGEM, LIGHTBOX, MODAL CONFIRMAÇÃO)
-// ... existing code ... -->
+    // =========================================================================
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      if (!toast || !toastText) return;
+      toastText.textContent = message;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function copyText(text, label = 'Texto') {
+      if (!text) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} copiado!`);
+      } catch (e) {
+        showToast('Não foi possível copiar.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function compressImageToBase64(file, maxWidth = 1280, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openLightbox(src, caption = '') {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption || 'Toque fora para fechar';
+      document.getElementById('image-lightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('image-lightbox').classList.add('hidden');
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/\n/g, ' ');
+    }
+
+    // Suporte a teclado físico no computador para o PIN
+    document.addEventListener('keydown', (e) => {
+      const lockScreen = document.getElementById('lock-screen');
+      if (lockScreen && !lockScreen.classList.contains('hidden')) {
+        if (/^[0-9]$/.test(e.key)) {
+          pressDigit(e.key);
+        } else if (e.key === 'Backspace') {
+          deleteDigit();
+        }
+      }
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('btn-native-install');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    // =========================================================================
+    // INICIALIZAÇÃO DA CARTEIRA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await initDB();
+        documents = await dbGetAllDocs();
+      } catch (err) {
+        console.error('Erro ao iniciar IndexedDB:', err);
+        documents = [];
+      }
+      renderColorPicker();
+      setupPinScreen();
+      renderCards();
+    });
+  </script>
+</body>
+</html>
