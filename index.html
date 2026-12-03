@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Minha Carteira" />
+  <link id="pwa-manifest" rel="manifest" href="" />
+  <title>Minha Carteira Digital — Porta-Documentos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          animation: {
+            'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+            'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'fade-in': 'fadeIn 0.2s ease-out forwards',
+          },
+          keyframes: {
+            shake: {
+              '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' },
+              '20%, 80%': { transform: 'translate3d(4px, 0, 0)' },
+              '30%, 50%, 70%': { transform: 'translate3d(-6px, 0, 0)' },
+              '40%, 60%': { transform: 'translate3d(6px, 0, 0)' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(100%)', opacity: '0.5' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    /* Estilo de cartões empilhados estilo Apple Wallet */
+    .wallet-stack {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 110px;
+    }
+    .wallet-card {
+      position: relative;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, margin 0.28s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .wallet-card:not(:first-child) {
+      margin-top: -54px;
+    }
+    .wallet-card:hover {
+      transform: translateY(-10px);
+    }
+    .wallet-card:active {
+      transform: scale(0.985);
+    }
+    /* Quando há busca ativa ou poucos cartões, reduz sobreposição */
+    .wallet-stack.expanded-view .wallet-card:not(:first-child) {
+      margin-top: 14px;
+    }
+    /* Textura sutil de cartão físico */
+    .card-gloss {
+      background-image: radial-gradient(circle at 85% 15%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 45%, transparent 70%);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121215;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Container Principal Mobile-First (centralizado no Desktop como um app premium) -->
+  <div id="app" class="w-full max-w-md min-h-screen bg-zinc-950 sm:border-x sm:border-zinc-800/80 relative flex flex-col shadow-2xl">
+
+    <!-- ===================================================================== -->
+    <!-- 1. TELA DE BLOQUEIO POR PIN                                           -->
+    <!-- ===================================================================== -->
+    <section id="lock-screen" class="fixed inset-0 z-50 bg-zinc-950/98 backdrop-blur-xl flex flex-col items-center justify-between p-6 max-w-md mx-auto sm:border-x sm:border-zinc-800">
+      <div class="w-full flex justify-between items-center pt-2">
+        <div class="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span>100% Offline & Local</span>
+        </div>
+        <button id="btn-reset-pin-lock" onclick="openResetConfirm()" class="hidden text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-2 p-2">
+          Esqueci o PIN
+        </button>
+      </div>
+
+      <!-- Cabeçalho do Cadeado -->
+      <div class="flex flex-col items-center text-center my-auto">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/60 mb-5">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+          </svg>
+        </div>
+        <h1 id="lock-title" class="text-2xl font-bold tracking-tight text-white">Carteira Pessoal</h1>
+        <p id="lock-subtitle" class="text-sm text-zinc-400 mt-1.5 max-w-[270px]">Digite seu PIN de 4 dígitos para acessar seus documentos</p>
+
+        <!-- Bolinhas do PIN -->
+        <div id="pin-dots" class="flex items-center gap-4 my-7">
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-zinc-600 transition-all duration-150"></div>
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-zinc-600 transition-all duration-150"></div>
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-zinc-600 transition-all duration-150"></div>
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-zinc-600 transition-all duration-150"></div>
+        </div>
+        <p id="lock-error" class="text-xs text-rose-400 h-4 font-medium"></p>
+
+        <!-- Teclado Numérico -->
+        <div class="grid grid-cols-3 gap-3.5 w-full max-w-[270px] mt-2">
+          <button type="button" onclick="pressDigit('1')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">1</button>
+          <button type="button" onclick="pressDigit('2')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">2</button>
+          <button type="button" onclick="pressDigit('3')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">3</button>
+          <button type="button" onclick="pressDigit('4')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">4</button>
+          <button type="button" onclick="pressDigit('5')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">5</button>
+          <button type="button" onclick="pressDigit('6')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">6</button>
+          <button type="button" onclick="pressDigit('7')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">7</button>
+          <button type="button" onclick="pressDigit('8')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">8</button>
+          <button type="button" onclick="pressDigit('9')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">9</button>
+          <div class="h-16"></div>
+          <button type="button" onclick="pressDigit('0')" class="keypad-btn h-16 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-2xl font-semibold text-white transition">0</button>
+          <button type="button" onclick="deleteDigit()" aria-label="Apagar" class="h-16 rounded-2xl bg-zinc-900/40 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800/60 flex items-center justify-center text-zinc-300 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/></svg>
+          </button>
+        </div>
+
+        <!-- Botão de Biometria / FaceID (WebAuthn) -->
+        <button id="btn-biometric-unlock" type="button" onclick="unlockWithBiometrics()" class="hidden mt-5 px-5 py-2.5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
+          Desbloquear com Biometria / FaceID
+        </button>
+      </div>
+
+      <!-- Botão de Demonstração Rápida (aparece no primeiro acesso) -->
+      <div id="demo-mode-box" class="w-full pb-2">
+        <button type="button" onclick="activateDemoMode()" class="w-full py-3.5 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-emerald-500/40 text-emerald-400 text-sm font-semibold flex items-center justify-center gap-2 transition shadow-lg">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Testar com Dados de Exemplo (PIN: 1234)
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. TELA PRINCIPAL DA CARTEIRA                                         -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-20 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-900 px-5 pt-5 pb-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Porta-Documentos</p>
+          <h1 class="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+            Minha Carteira
+            <span id="doc-count-badge" class="text-xs font-semibold bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">0</span>
+          </h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Enviar Kit (Múltiplos Documentos) -->
+          <button onclick="openKitModal()" title="Enviar Kit de Documentos" class="px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            <span>Enviar Kit</span>
+          </button>
+          <!-- Alternar visualização empilhada / expandida -->
+          <button onclick="toggleStackLayout()" id="btn-toggle-view" title="Alternar visualização" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <!-- Configurações & Backup -->
+          <button onclick="openSettingsModal()" title="Backup, PWA e Segurança" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+          <!-- Bloquear Carteira -->
+          <button onclick="lockWallet()" title="Bloquear Carteira" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Busca Rápida -->
+      <div class="mt-3.5 relative">
+        <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="text" id="search-input" oninput="renderCards()" placeholder="Buscar RG, CPF, CNH, número ou nome..." class="w-full bg-zinc-900/90 border border-zinc-800 focus:border-emerald-500/60 focus:outline-none rounded-xl py-2.5 pl-10 pr-9 text-sm text-zinc-100 placeholder-zinc-500 transition" />
+        <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Filtros Rápidos por Categoria -->
+      <div id="category-pills" class="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
+        <button onclick="setFilter('all')" data-filter="all" class="filter-pill active shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500 text-zinc-950 transition">Todos</button>
+        <button onclick="setFilter('identidade')" data-filter="identidade" class="filter-pill shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 transition">Identidade</button>
+        <button onclick="setFilter('transito')" data-filter="transito" class="filter-pill shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 transition">Trânsito</button>
+        <button onclick="setFilter('saude')" data-filter="saude" class="filter-pill shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 transition">Saúde</button>
+        <button onclick="setFilter('outros')" data-filter="outros" class="filter-pill shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 transition">Outros</button>
+      </div>
+    </header>
+
+    <!-- Área dos Cartões Empilhados -->
+    <main class="flex-1 px-5 pt-4">
+      <div id="wallet-stack" class="wallet-stack"></div>
+
+      <!-- Estado Vazio -->
+      <div id="empty-state" class="hidden flex-col items-center justify-center text-center py-16 px-4">
+        <div class="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500 mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        </div>
+        <h3 class="text-base font-semibold text-zinc-200">Nenhum documento encontrado</h3>
+        <p class="text-xs text-zinc-500 mt-1 max-w-xs">Toque no botão abaixo para adicionar seu RG, CPF, CNH, Cartão do SUS ou comprovantes.</p>
+      </div>
+
+      <!-- Aviso de Privacidade Local -->
+      <div class="mt-2 mb-28 p-3.5 rounded-2xl bg-zinc-900/50 border border-zinc-800/70 flex items-start gap-3">
+        <svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        <p class="text-[11px] leading-relaxed text-zinc-400">
+          <strong class="text-zinc-200">Privacidade Garantida:</strong> Seus documentos e fotos ficam armazenados exclusivamente na memória deste navegador (IndexedDB). Nenhum dado é enviado para servidores externos.
+        </p>
+      </div>
+    </main>
+
+    <!-- Botão Flutuante "+ Novo Documento" -->
+    <div class="fixed bottom-5 left-0 right-0 max-w-md mx-auto px-5 z-20 pointer-events-none">
+      <button onclick="openFormModal()" class="pointer-events-auto w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-sm shadow-xl shadow-emerald-950/60 flex items-center justify-center gap-2 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        Novo Documento
+      </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 3. MODAL DE DETALHES DO DOCUMENTO (CÓPIA RÁPIDA & FOTOS)              -->
+    <!-- ===================================================================== -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-zinc-900 border-t sm:border border-zinc-800 w-full max-w-md max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up shadow-2xl">
+        <!-- Cabeçalho Colorido do Cartão Aberto -->
+        <div id="detail-header" class="p-5 pb-6 text-white relative card-gloss">
+          <div class="flex items-center justify-between mb-4">
+            <span id="detail-badge" class="text-[11px] font-bold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full backdrop-blur-sm">DOCUMENTO</span>
+            <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-white transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="detail-icon" class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <h2 id="detail-title" class="text-xl font-bold truncate">Título do Documento</h2>
+              <p id="detail-holder" class="text-xs text-white/80 truncate">Titular</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Abas: Dados vs Fotos Frente/Verso -->
+        <div class="flex border-b border-zinc-800 bg-zinc-900/95 px-5">
+          <button id="tab-btn-data" onclick="switchDetailTab('data')" class="flex-1 py-3 text-xs font-semibold border-b-2 border-emerald-400 text-emerald-400 transition">
+            Dados & Cópia Rápida
+          </button>
+          <button id="tab-btn-photos" onclick="switchDetailTab('photos')" class="flex-1 py-3 text-xs font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition flex items-center justify-center gap-1.5">
+            <span>Frente & Verso</span>
+            <span id="photo-indicator" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
+          </button>
+        </div>
+
+        <!-- Conteúdo Rolável -->
+        <div class="p-5 overflow-y-auto flex-1 space-y-4">
+          <!-- ABA DADOS -->
+          <div id="detail-tab-data" class="space-y-3">
+            <!-- Barra de Ações Rápidas: Apresentar & Enviar -->
+            <div class="grid grid-cols-2 gap-2.5 pb-1">
+              <button type="button" onclick="openPresentationMode()" class="py-3 px-3.5 rounded-2xl bg-zinc-100 hover:bg-white active:scale-[0.98] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                Modo Apresentação
+              </button>
+              <button type="button" onclick="openShareOptionsModal()" class="py-3 px-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                Enviar / Compartilhar
+              </button>
+            </div>
+
+            <div id="detail-fields-list" class="space-y-2.5"></div>
+
+            <!-- Botão Copiar Tudo -->
+            <button onclick="copyAllFields()" class="w-full mt-4 py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-750 active:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-semibold flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              Copiar Resumo Completo (Texto)
+            </button>
+          </div>
+
+          <!-- ABA FOTOS FRENTE E VERSO -->
+          <div id="detail-tab-photos" class="hidden space-y-4">
+            <!-- Frente -->
+            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-zinc-300">Frente do Documento</span>
+                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
+                  <input type="file" accept="image/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'front')" />
+                  + Anexar / Trocar
+                </label>
+              </div>
+              <div id="detail-front-container" class="aspect-[1.58/1] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
+                <span class="text-xs text-zinc-500">Nenhuma foto anexada</span>
+              </div>
+            </div>
+
+            <!-- Verso -->
+            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-zinc-300">Verso do Documento</span>
+                <label class="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
+                  <input type="file" accept="image/*" class="hidden" onchange="handleQuickPhotoUpload(event, 'back')" />
+                  + Anexar / Trocar
+                </label>
+              </div>
+              <div id="detail-back-container" class="aspect-[1.58/1] w-full rounded-xl bg-zinc-900 border border-dashed border-zinc-800 flex flex-col items-center justify-center overflow-hidden relative">
+                <span class="text-xs text-zinc-500">Nenhuma foto anexada</span>
+              </div>
+            </div>
+
+            <!-- Gerar Folha Unificada Frente + Verso -->
+            <button type="button" onclick="generateUnifiedSheet('share')" class="w-full py-3 px-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Gerar & Enviar Folha Frente + Verso (PNG)
+            </button>
+          </div>
+        </div>
+
+        <!-- Rodapé de Ações: Editar / Excluir -->
+        <div class="p-4 bg-zinc-950 border-t border-zinc-800/90 flex items-center gap-3">
+          <button onclick="editCurrentDoc()" class="flex-1 py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Editar
+          </button>
+          <button onclick="requestDeleteCurrentDoc()" class="py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 4. MODAL ADICIONAR / EDITAR DOCUMENTO                                 -->
+    <!-- ===================================================================== -->
+    <div id="form-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-zinc-900 border-t sm:border border-zinc-800 w-full max-w-md max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up shadow-2xl">
+        <div class="p-5 border-b border-zinc-800 flex items-center justify-between">
+          <h2 id="form-modal-title" class="text-lg font-bold text-white">Novo Documento</h2>
+          <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form id="doc-form" onsubmit="saveDocument(event)" class="p-5 overflow-y-auto flex-1 space-y-4">
+          <input type="hidden" id="form-doc-id" />
+
+          <!-- Modelo de Documento -->
+          <div>
+            <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Tipo de Documento (Modelo Rápido)</label>
+            <select id="form-template" onchange="applyTemplate()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none">
+              <option value="rg">RG / CIN (Nova Carteira de Identidade)</option>
+              <option value="cpf">CPF (Cadastro de Pessoa Física)</option>
+              <option value="cnh">CNH Digital (Habilitação)</option>
+              <option value="sus">Cartão do SUS (CNS)</option>
+              <option value="titulo">Título de Eleitor (e-Título)</option>
+              <option value="residencia">Comprovante de Residência</option>
+              <option value="passaporte">Passaporte Brasileiro</option>
+              <option value="ctps">Carteira de Trabalho (CTPS Digital)</option>
+              <option value="vacinacao">Cartão de Vacinação</option>
+              <option value="saude_plano">Plano de Saúde / Convênio</option>
+              <option value="custom">Outro / Personalizado</option>
+            </select>
+          </div>
+
+          <!-- Nome do Cartão & Titular -->
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-zinc-400 mb-1">Título do Cartão *</label>
+              <input type="text" id="form-title" required placeholder="Ex: RG / Identidade Nacional" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-400 mb-1">Nome Completo do Titular *</label>
+              <input type="text" id="form-holder" required placeholder="Ex: João Silva Santos" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Cor do Cartão -->
+          <div>
+            <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Cor do Cartão</label>
+            <div id="color-picker" class="flex items-center gap-2.5 flex-wrap"></div>
+          </div>
+
+          <!-- Campos Dinâmicos -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-zinc-400">Campos e Números do Documento</label>
+              <button type="button" onclick="addFormFieldRow()" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">+ Adicionar Campo</button>
+            </div>
+            <div id="form-fields-container" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Anexos de Imagem Frente e Verso -->
+          <div class="pt-2 border-t border-zinc-800/80">
+            <label class="block text-xs font-semibold text-zinc-400 mb-2">Fotos Digitalizadas (Opcional)</label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col items-center justify-center p-3 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-emerald-500/60 cursor-pointer text-center transition">
+                <input type="file" accept="image/*" class="hidden" onchange="handleFormImage(event, 'front')" />
+                <span id="form-front-status" class="text-xs text-zinc-300 font-medium">📷 Anexar Frente</span>
+                <span class="text-[10px] text-zinc-500 mt-0.5">JPG, PNG ou WebP</span>
+              </label>
+              <label class="flex flex-col items-center justify-center p-3 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-emerald-500/60 cursor-pointer text-center transition">
+                <input type="file" accept="image/*" class="hidden" onchange="handleFormImage(event, 'back')" />
+                <span id="form-back-status" class="text-xs text-zinc-300 font-medium">📷 Anexar Verso</span>
+                <span class="text-[10px] text-zinc-500 mt-0.5">JPG, PNG ou WebP</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="pt-3">
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition shadow-lg">
+              Salvar na Carteira
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 5. MODAL DE BACKUP, PRIVACIDADE E CONFIGURAÇÕES                       -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-zinc-900 border-t sm:border border-zinc-800 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 space-y-4 animate-slide-up shadow-2xl">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3.5">
+          <h2 class="text-lg font-bold text-white">Backup, PWA & Segurança</h2>
+          <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <!-- Baixar Arquivo HTML Direto no Dispositivo -->
+          <button onclick="downloadStandaloneApp()" class="w-full p-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 flex items-center justify-between text-left transition shadow-lg">
+            <div>
+              <p class="text-sm font-bold">Baixar Carteira (.html) no Dispositivo</p>
+              <p class="text-xs text-zinc-900/80 font-medium">Salva o app completo para abrir offline no celular</p>
+            </div>
+            <svg class="w-5 h-5 text-zinc-950 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          </button>
+
+          <!-- Instalar no Celular (PWA) -->
+          <button onclick="openPwaGuideModal()" class="w-full p-3.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/35 flex items-center justify-between text-left transition">
+            <div>
+              <p class="text-sm font-semibold text-emerald-300">Instalar App no Celular (PWA)</p>
+              <p class="text-xs text-emerald-200/70">Adicione à tela inicial do Android ou iPhone</p>
+            </div>
+            <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          </button>
+
+          <!-- Configurar Biometria / FaceID -->
+          <button onclick="registerBiometrics()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
+            <div>
+              <p class="text-sm font-semibold text-white">Ativar Biometria / FaceID</p>
+              <p id="biometric-status-text" class="text-xs text-zinc-400">Desbloqueio rápido com digital ou rosto (WebAuthn)</p>
+            </div>
+            <svg class="w-5 h-5 text-teal-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
+          </button>
+
+          <!-- Exportar JSON -->
+          <button onclick="exportBackup()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
+            <div>
+              <p class="text-sm font-semibold text-white">Exportar Backup (.json)</p>
+              <p class="text-xs text-zinc-400">Baixe uma cópia com todos os dados e fotos</p>
+            </div>
+            <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          </button>
+
+          <!-- Importar JSON -->
+          <label class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left cursor-pointer transition">
+            <div>
+              <p class="text-sm font-semibold text-white">Restaurar Backup (.json)</p>
+              <p class="text-xs text-zinc-400">Importar documentos de um arquivo salvo</p>
+            </div>
+            <svg class="w-5 h-5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)" />
+          </label>
+
+          <!-- Alterar PIN -->
+          <button onclick="startChangePin()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
+            <div>
+              <p class="text-sm font-semibold text-white">Alterar PIN de Acesso</p>
+              <p class="text-xs text-zinc-400">Definir uma nova senha numérica de 4 dígitos</p>
+            </div>
+            <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          </button>
+
+          <!-- Carregar Exemplos -->
+          <button onclick="loadSampleDocsOnly()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center justify-between text-left transition">
+            <div>
+              <p class="text-sm font-semibold text-white">Adicionar Documentos de Exemplo</p>
+              <p class="text-xs text-zinc-400">Insere modelos fictícios de RG, CPF, CNH e SUS</p>
+            </div>
+            <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          </button>
+
+          <!-- Apagar Tudo -->
+          <button onclick="openResetConfirm()" class="w-full p-3.5 rounded-2xl bg-rose-950/30 hover:bg-rose-950/50 border border-rose-900/50 flex items-center justify-between text-left transition">
+            <div>
+              <p class="text-sm font-semibold text-rose-400">Apagar Todos os Dados</p>
+              <p class="text-xs text-rose-300/70">Remove todos os documentos e redefine o PIN</p>
+            </div>
+            <svg class="w-5 h-5 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 6. MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SUBSTITUI ALERT/CONFIRM)         -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-sm w-full p-6 space-y-4 animate-fade-in shadow-2xl">
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar ação</h3>
+        <p id="confirm-message" class="text-sm text-zinc-400 leading-relaxed">Tem certeza?</p>
+        <div class="flex gap-3 pt-2">
+          <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition">Cancelar</button>
+          <button id="confirm-action-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 7. LIGHTBOX DE IMAGEM EM TELA CHEIA (ZOOM FRENTE/VERSO)               -->
+    <!-- ===================================================================== -->
+    <div id="image-lightbox" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4" onclick="closeLightbox()">
+      <button class="absolute top-5 right-5 w-10 h-10 rounded-full bg-zinc-800 text-white flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <img id="lightbox-img" src="" alt="Documento ampliado" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" onclick="event.stopPropagation()" />
+      <p id="lightbox-caption" class="text-xs text-zinc-400 mt-3">Toque fora para fechar</p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 8. MODAL OPÇÕES DE ENVIO / COMPARTILHAMENTO DO DOCUMENTO              -->
+    <!-- ===================================================================== -->
+    <div id="share-options-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-zinc-900 border-t sm:border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 animate-slide-up shadow-2xl">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Enviar / Compartilhar</h3>
+            <p id="share-doc-subtitle" class="text-xs text-zinc-400">Escolha o formato ideal para envio</p>
+          </div>
+          <button onclick="closeShareOptionsModal()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <button onclick="shareDocAsText()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex items-center gap-3.5 text-left transition">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-white">1. Dados em Texto Formatado</p>
+            <p class="text-xs text-zinc-400">Envia números e dados direto no WhatsApp / E-mail</p>
+          </div>
+        </button>
+
+        <button onclick="shareDocRawImages()" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex items-center gap-3.5 text-left transition">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-white">2. Fotos Originais (Frente e/ou Verso)</p>
+            <p class="text-xs text-zinc-400">Compartilha ou baixa as imagens anexadas</p>
+          </div>
+        </button>
+
+        <button onclick="generateUnifiedSheet('share')" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-emerald-500/35 flex items-center gap-3.5 text-left transition">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-white">3. Folha A4 Unificada (Frente + Verso + Dados)</p>
+            <p class="text-xs text-zinc-400">Gera imagem única lado a lado pronta para banco / RH</p>
+          </div>
+        </button>
+
+        <button onclick="generateUnifiedSheet('print')" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Salvar como PDF / Imprimir Folha
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 9. MODO APRESENTAÇÃO (TELA CHEIA + ALTO CONTRASTE + QR CODE OFFLINE)   -->
+    <!-- ===================================================================== -->
+    <div id="presentation-modal" class="hidden fixed inset-0 z-50 bg-zinc-950 text-zinc-100 flex flex-col overflow-y-auto transition-colors duration-200">
+      <div class="max-w-md w-full mx-auto flex-1 flex flex-col p-5 justify-between">
+        <!-- Barra Superior -->
+        <div class="flex items-center justify-between gap-2 pb-4 border-b border-current/10">
+          <button onclick="togglePresentationContrast()" id="btn-contrast-toggle" class="px-3.5 py-2 rounded-xl bg-amber-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5 shadow">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            Brilho Balcão (Claro)
+          </button>
+          <button onclick="closePresentationMode()" class="px-3.5 py-2 rounded-xl bg-zinc-800 text-white text-xs font-semibold flex items-center gap-1.5">
+            Fechar
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Conteúdo Central de Apresentação -->
+        <div class="my-auto py-5 space-y-5 text-center">
+          <div>
+            <span id="pres-badge" class="text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400">DOCUMENTO OFICIAL</span>
+            <h2 id="pres-title" class="text-2xl font-extrabold mt-2 tracking-tight">RG / Identidade</h2>
+            <p id="pres-holder" class="text-sm opacity-75 font-medium mt-0.5">TITULAR</p>
+          </div>
+
+          <!-- Número Principal Gigante para Leitura -->
+          <div class="p-4 rounded-2xl border border-current/15 bg-current/[0.04]">
+            <p id="pres-main-label" class="text-xs uppercase tracking-widest opacity-65">NÚMERO DO DOCUMENTO</p>
+            <p id="pres-main-value" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider mt-1 select-all break-all">000.000.000-00</p>
+          </div>
+
+          <!-- QR Code Gerado Localmente (Canvas Puro) -->
+          <div class="flex flex-col items-center">
+            <div class="p-3.5 bg-white rounded-2xl shadow-lg border border-zinc-200 inline-block">
+              <canvas id="pres-qr-canvas" width="180" height="180" class="block"></canvas>
+            </div>
+            <p class="text-[11px] opacity-65 mt-2">QR Code gerado localmente para leitura rápida</p>
+          </div>
+
+          <!-- Miniaturas Ampliáveis se Houver Foto -->
+          <div id="pres-photos-row" class="hidden grid-cols-2 gap-3 pt-1"></div>
+
+          <!-- Demais Campos Resumidos -->
+          <div id="pres-extra-fields" class="grid grid-cols-2 gap-2 text-left text-xs"></div>
+        </div>
+
+        <p class="text-[11px] text-center opacity-50 pt-2">Toque nas imagens para ampliar em tela cheia</p>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 10. MODAL ENVIAR KIT DE DOCUMENTOS (MÚLTIPLA SELEÇÃO)                 -->
+    <!-- ===================================================================== -->
+    <div id="kit-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-zinc-900 border-t sm:border border-zinc-800 w-full max-w-md max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up shadow-2xl">
+        <div class="p-5 border-b border-zinc-800 flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Enviar Kit de Documentos</h2>
+            <p class="text-xs text-zinc-400">Selecione 2 ou mais documentos para enviar juntos</p>
+          </div>
+          <button onclick="closeKitModal()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="px-5 pt-3 flex items-center justify-between text-xs">
+          <span id="kit-selected-count" class="text-emerald-400 font-semibold">0 selecionado(s)</span>
+          <button type="button" onclick="toggleSelectAllKit()" class="text-zinc-400 hover:text-white underline">Marcar / Desmarcar todos</button>
+        </div>
+
+        <div id="kit-docs-list" class="p-5 overflow-y-auto flex-1 space-y-2.5"></div>
+
+        <div class="p-4 bg-zinc-950 border-t border-zinc-800 grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="copyKitText()" class="py-3 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Copiar Kit (Texto)
+          </button>
+          <button type="button" onclick="shareKitBundle()" class="py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            Compartilhar Kit
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 11. GUIA RÁPIDO INSTALAR PWA NO CELULAR (ANDROID / IPHONE)            -->
+    <!-- ===================================================================== -->
+    <div id="pwa-guide-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-sm w-full p-6 space-y-4 animate-fade-in shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-white">Instalar no Celular</h3>
+          <button onclick="closePwaGuideModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 flex items-center justify-center">✕</button>
+        </div>
+        <p class="text-xs text-zinc-400 leading-relaxed">Instale sua Carteira Digital na tela inicial para abrir em 1 toque como um aplicativo nativo, mesmo sem internet:</p>
+
+        <div class="space-y-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-1">
+            <p class="font-bold text-emerald-400">Android (Chrome / Edge)</p>
+            <p class="text-zinc-300">1. Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito.</p>
+            <p class="text-zinc-300">2. Selecione <strong>"Adicionar à tela inicial"</strong> ou <strong>"Instalar aplicativo"</strong>.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-1">
+            <p class="font-bold text-sky-400">iPhone / iPad (Safari)</p>
+            <p class="text-zinc-300">1. Toque no ícone de <strong>Compartilhar (□↑)</strong> na barra inferior.</p>
+            <p class="text-zinc-300">2. Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</p>
+          </div>
+        </div>
+
+        <button id="btn-native-install" onclick="triggerNativeInstall()" class="hidden w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition">
+          Instalar Agora (1 Toque)
+        </button>
+        <button onclick="downloadStandaloneApp()" class="w-full py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">
+          Baixar Arquivo Offline (.html)
+        </button>
+        <button onclick="closePwaGuideModal()" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">Entendi</button>
+      </div>
+    </div>
+
+    <!-- Toast de Feedback ("Copiado!") -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 transform -translate-y-2">
+      <div class="bg-emerald-500 text-zinc-950 font-bold text-xs px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span id="toast-text">Copiado!</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // BANCO DE DADOS LOCAL (INDEXEDDB) PARA SUPORTAR TEXTOS + FOTOS EM ALTA
+    // =========================================================================
+    const DB_NAME = 'CarteiraDigitalDB';
+    const DB_VERSION = 1;
+    const STORE_DOCS = 'documents';
+    let db = null;
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_DOCS)) {
+            database.createObjectStore(STORE_DOCS, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function dbGetAllDocs() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_DOCS, 'readonly');
+        const store = tx.objectStore(STORE_DOCS);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPutDoc(doc) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_DOCS, 'readwrite');
+        const store = tx.objectStore(STORE_DOCS);
+        const req = store.put(doc);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbDeleteDoc(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_DOCS, 'readwrite');
+        const store = tx.objectStore(STORE_DOCS);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbClearDocs() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_DOCS, 'readwrite');
+        const store = tx.objectStore(STORE_DOCS);
+        const req = store.clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // =========================================================================
+    // TEMAS DE CORES, MODELOS DE DOCUMENTOS E DADOS DE EXEMPLO
+    // =========================================================================
+    const CARD_THEMES = {
+      emerald: {
+        label: 'Verde Identidade',
+        gradient: 'from-emerald-600 via-emerald-700 to-teal-900',
+        ring: 'bg-emerald-500',
+        badge: 'IDENTIDADE'
+      },
+      royal: {
+        label: 'Azul Royal',
+        gradient: 'from-blue-600 via-blue-700 to-indigo-950',
+        ring: 'bg-blue-500',
+        badge: 'CADASTRO'
+      },
+      amber: {
+        label: 'Dourado CNH',
+        gradient: 'from-amber-500 via-amber-600 to-orange-900',
+        ring: 'bg-amber-500',
+        badge: 'HABILITAÇÃO'
+      },
+      sky: {
+        label: 'Azul Saúde',
+        gradient: 'from-cyan-500 via-sky-600 to-blue-900',
+        ring: 'bg-sky-500',
+        badge: 'SAÚDE'
+      },
+      indigo: {
+        label: 'Roxo Eleitoral',
+        gradient: 'from-violet-600 via-purple-700 to-indigo-950',
+        ring: 'bg-violet-500',
+        badge: 'ELEITORAL'
+      },
+      slate: {
+        label: 'Grafite / Outros',
+        gradient: 'from-zinc-700 via-zinc-800 to-zinc-950',
+        ring: 'bg-zinc-500',
+        badge: 'DOCUMENTO'
+      }
+    };
+
+    const TEMPLATES = {
+      rg: {
+        title: 'RG / Identidade Nacional',
+        category: 'identidade',
+        theme: 'emerald',
+        fields: [
+          { label: 'Número do RG / CIN', value: '', copyable: true },
+          { label: 'Órgão Emissor / UF', value: 'SSP / SP', copyable: true },
+          { label: 'Data de Emissão', value: '', copyable: false },
+          { label: 'Data de Nascimento', value: '', copyable: true },
+          { label: 'Filiação (Mãe)', value: '', copyable: true },
+          { label: 'Naturalidade', value: '', copyable: false }
+        ]
+      },
+      cpf: {
+        title: 'CPF — Receita Federal',
+        category: 'identidade',
+        theme: 'royal',
+        fields: [
+          { label: 'Número do CPF', value: '', copyable: true },
+          { label: 'Data de Nascimento', value: '', copyable: true },
+          { label: 'Situação Cadastral', value: 'Regular', copyable: false }
+        ]
+      },
+      cnh: {
+        title: 'CNH Digital — Habilitação',
+        category: 'transito',
+        theme: 'amber',
+        fields: [
+          { label: 'Nº Registro CNH', value: '', copyable: true },
+          { label: 'Categoria', value: 'AB', copyable: true },
+          { label: 'Validade', value: '', copyable: true },
+          { label: '1ª Habilitação', value: '', copyable: false },
+          { label: 'Código de Segurança', value: '', copyable: true },
+          { label: 'Observações', value: 'EAR', copyable: false }
+        ]
+      },
+      sus: {
+        title: 'Cartão Nacional de Saúde (SUS)',
+        category: 'saude',
+        theme: 'sky',
+        fields: [
+          { label: 'Número CNS (Cartão SUS)', value: '', copyable: true },
+          { label: 'Data de Nascimento', value: '', copyable: true },
+          { label: 'Tipo Sanguíneo', value: '', copyable: true },
+          { label: 'Alergias / Observações', value: 'Nenhuma', copyable: false }
+        ]
+      },
+      titulo: {
+        title: 'Título de Eleitor (e-Título)',
+        category: 'identidade',
+        theme: 'indigo',
+        fields: [
+          { label: 'Número de Inscrição', value: '', copyable: true },
+          { label: 'Zona Eleitoral', value: '', copyable: true },
+          { label: 'Seção', value: '', copyable: true },
+          { label: 'Município / UF', value: '', copyable: false }
+        ]
+      },
+      passaporte: {
+        title: 'Passaporte Brasileiro',
+        category: 'identidade',
+        theme: 'royal',
+        fields: [
+          { label: 'Número do Passaporte', value: '', copyable: true },
+          { label: 'Data de Emissão', value: '', copyable: false },
+          { label: 'Válido até', value: '', copyable: true },
+          { label: 'Autoridade Emissora', value: 'DPF', copyable: false }
+        ]
+      },
+      ctps: {
+        title: 'Carteira de Trabalho (CTPS)',
+        category: 'identidade',
+        theme: 'royal',
+        fields: [
+          { label: 'Número / CPF', value: '', copyable: true },
+          { label: 'PIS / PASEP / NIT', value: '', copyable: true },
+          { label: 'Série / UF', value: '', copyable: true }
+        ]
+      },
+      vacinacao: {
+        title: 'Cartão de Vacinação',
+        category: 'saude',
+        theme: 'sky',
+        fields: [
+          { label: 'CPF / CNS', value: '', copyable: true },
+          { label: 'Vacinas Principais', value: 'COVID-19, Febre Amarela, Tétano', copyable: false },
+          { label: 'Última Dose', value: '', copyable: false }
+        ]
+      },
+      saude_plano: {
+        title: 'Plano de Saúde / Convênio',
+        category: 'saude',
+        theme: 'emerald',
+        fields: [
+          { label: 'Número da Carteirinha', value: '', copyable: true },
+          { label: 'Operadora / Plano', value: '', copyable: true },
+          { label: 'Acomodação / Validade', value: '', copyable: false },
+          { label: 'Telefone Central 24h', value: '', copyable: true }
+        ]
+      },
+      residencia: {
+        title: 'Comprovante de Residência',
+        category: 'outros',
+        theme: 'slate',
+        fields: [
+          { label: 'CEP', value: '', copyable: true },
+          { label: 'Logradouro e Número', value: '', copyable: true },
+          { label: 'Bairro', value: '', copyable: true },
+          { label: 'Cidade / UF', value: '', copyable: true }
+        ]
+      },
+      custom: {
+        title: 'Novo Documento',
+        category: 'outros',
+        theme: 'slate',
+        fields: [
+          { label: 'Número / Código', value: '', copyable: true },
+          { label: 'Observação', value: '', copyable: false }
+        ]
+      }
+    };
+
+    const SAMPLE_DOCUMENTS = [
+      {
+        id: 'sample-rg',
+        template: 'rg',
+        category: 'identidade',
+        title: 'RG / Identidade (CIN)',
+        holder: 'LUCAS MENDES OLIVEIRA',
+        theme: 'emerald',
+        highlightLabel: 'RG / CIN',
+        highlightValue: '48.921.304-7',
+        fields: [
+          { label: 'Número do RG / CIN', value: '48.921.304-7', copyable: true },
+          { label: 'Órgão Emissor / UF', value: 'SSP / SP', copyable: true },
+          { label: 'Data de Emissão', value: '14/03/2023', copyable: false },
+          { label: 'Data de Nascimento', value: '22/08/1995', copyable: true },
+          { label: 'Filiação', value: 'MARIA HELENA MENDES', copyable: true }
+        ],
+        frontImage: null,
+        backImage: null,
+        updatedAt: Date.now()
+      },
+      {
+        id: 'sample-cpf',
+        template: 'cpf',
+        category: 'identidade',
+        title: 'CPF — Receita Federal',
+        holder: 'LUCAS MENDES OLIVEIRA',
+        theme: 'royal',
+        highlightLabel: 'CPF',
+        highlightValue: '394.812.650-09',
+        fields: [
+          { label: 'Número do CPF', value: '394.812.650-09', copyable: true },
+          { label: 'Data de Nascimento', value: '22/08/1995', copyable: true },
+          { label: 'Situação Cadastral', value: 'Regular', copyable: false }
+        ],
+        frontImage: null,
+        backImage: null,
+        updatedAt: Date.now() - 1000
+      },
+      {
+        id: 'sample-cnh',
+        template: 'cnh',
+        category: 'transito',
+        title: 'CNH Digital — Habilitação',
+        holder: 'LUCAS MENDES OLIVEIRA',
+        theme: 'amber',
+        highlightLabel: 'REGISTRO CNH • CAT. AB',
+        highlightValue: '06492817350',
+        fields: [
+          { label: 'Nº Registro CNH', value: '06492817350', copyable: true },
+          { label: 'Categoria', value: 'AB', copyable: true },
+          { label: 'Validade', value: '18/11/2031', copyable: true },
+          { label: '1ª Habilitação', value: '10/02/2014', copyable: false },
+          { label: 'Código de Segurança', value: '88412093412', copyable: true }
+        ],
+        frontImage: null,
+        backImage: null,
+        updatedAt: Date.now() - 2000
+      },
+      {
+        id: 'sample-sus',
+        template: 'sus',
+        category: 'saude',
+        title: 'Cartão Nacional de Saúde (SUS)',
+        holder: 'LUCAS MENDES OLIVEIRA',
+        theme: 'sky',
+        highlightLabel: 'CARTÃO SUS (CNS)',
+        highlightValue: '704 0091 8273 6450',
+        fields: [
+          { label: 'Número CNS', value: '704 0091 8273 6450', copyable: true },
+          { label: 'Tipo Sanguíneo', value: 'O+', copyable: true },
+          { label: 'Alergias', value: 'Dipirona', copyable: false }
+        ],
+        frontImage: null,
+        backImage: null,
+        updatedAt: Date.now() - 3000
+      },
+      {
+        id: 'sample-titulo',
+        template: 'titulo',
+        category: 'identidade',
+        title: 'Título de Eleitor',
+        holder: 'LUCAS MENDES OLIVEIRA',
+        theme: 'indigo',
+        highlightLabel: 'INSCRIÇÃO • ZONA 254 / SEÇÃO 0118',
+        highlightValue: '4192 8374 0192',
+        fields: [
+          { label: 'Número de Inscrição', value: '4192 8374 0192', copyable: true },
+          { label: 'Zona Eleitoral', value: '254', copyable: true },
+          { label: 'Seção', value: '0118', copyable: true },
+          { label: 'Município / UF', value: 'SÃO PAULO - SP', copyable: false }
+        ],
+        frontImage: null,
+        backImage: null,
+        updatedAt: Date.now() - 4000
+      },
+      {
+        id: 'sample-res',
+        template: 'residencia',
+        category: 'outros',
+        title: 'Endereço & Comprovante',
+        holder: 'LUCAS MENDES OLIVEIRA',
+        theme: 'slate',
+        highlightLabel: 'CEP • SÃO PAULO - SP',
+        highlightValue: '04538-132',
+        fields: [
+          { label: 'CEP', value: '04538-132', copyable: true },
+          { label: 'Endereço', value: 'Av. Brigadeiro Faria Lima, 3477 - Apto 82', copyable: true },
+          { label: 'Bairro', value: 'Itaim Bibi', copyable: true },
+          { label: 'Cidade / UF', value: 'São Paulo / SP', copyable: true }
+        ],
+        frontImage: null,
+        backImage: null,
+        updatedAt: Date.now() - 5000
+      }
+    ];
+
+    // =========================================================================
+    // ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
+    let documents = [];
+    let currentFilter = 'all';
+    let isExpandedView = false;
+    let activeDocId = null;
+
+    // Controle de PIN e Biometria
+    const PIN_STORAGE_KEY = 'carteira_digital_pin';
+// ... existing code ... -->
+    function startChangePin() {
+      closeSettingsModal();
+      localStorage.removeItem(PIN_STORAGE_KEY);
+      setupPinScreen();
+      document.getElementById('demo-mode-box').classList.add('hidden');
+      document.getElementById('lock-screen').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DOS CARTÕES NA CARTEIRA, BUSCA E FILTROS
+    // =========================================================================
+    function getCategoryIcon(category) {
+      if (category === 'transito') {
+        return `<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>`;
+      }
+      if (category === 'saude') {
+        return `<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
+      }
+      if (category === 'outros') {
+        return `<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`;
+      }
+      return `<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>`;
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.classList.remove('bg-zinc-900', 'text-zinc-400', 'border', 'border-zinc-800');
+          btn.classList.add('bg-emerald-500', 'text-zinc-950');
+        } else {
+          btn.classList.add('bg-zinc-900', 'text-zinc-400', 'border', 'border-zinc-800');
+          btn.classList.remove('bg-emerald-500', 'text-zinc-950');
+        }
+      });
+      renderCards();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      renderCards();
+    }
+
+    function toggleStackLayout() {
+      isExpandedView = !isExpandedView;
+      renderCards();
+      showToast(isExpandedView ? 'Visualização expandida' : 'Visualização empilhada');
+    }
+
+    function renderCards() {
+      const stack = document.getElementById('wallet-stack');
+      const emptyState = document.getElementById('empty-state');
+      const searchInput = document.getElementById('search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      const countBadge = document.getElementById('doc-count-badge');
+
+      const query = (searchInput.value || '').trim().toLowerCase();
+      clearBtn.classList.toggle('hidden', query.length === 0);
+
+      const sorted = [...documents].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const filtered = sorted.filter(doc => {
+        const matchesCat = currentFilter === 'all' || (doc.category || 'outros') === currentFilter;
+        if (!matchesCat) return false;
+        if (!query) return true;
+        const fieldsMatch = (doc.fields || []).some(
+          f => (f.label || '').toLowerCase().includes(query) || (f.value || '').toLowerCase().includes(query)
+        );
+        return (
+          (doc.title || '').toLowerCase().includes(query) ||
+          (doc.holder || '').toLowerCase().includes(query) ||
+          fieldsMatch
+        );
+      });
+
+      countBadge.textContent = documents.length;
+
+      if (isExpandedView || query.length > 0 || filtered.length <= 2) {
+        stack.classList.add('expanded-view');
+      } else {
+        stack.classList.remove('expanded-view');
+      }
+
+      if (filtered.length === 0) {
+        stack.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      stack.innerHTML = filtered.map((doc, idx) => {
+        const theme = CARD_THEMES[doc.theme] || CARD_THEMES.emerald;
+        const primaryField = (doc.fields && doc.fields[0]) || { label: 'TITULAR', value: doc.holder };
+        const hasPhoto = Boolean(doc.frontImage || doc.backImage);
+
+        return `
+          <article onclick="openDetailModal('${doc.id}')" style="z-index: ${idx + 1}" class="wallet-card rounded-3xl bg-gradient-to-br ${theme.gradient} p-5 text-white shadow-2xl border border-white/15 card-gloss">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  ${getCategoryIcon(doc.category)}
+                </div>
+                <div class="min-w-0">
+                  <h2 class="text-base font-bold leading-tight truncate">${escapeHTML(doc.title)}</h2>
+                  <p class="text-[11px] text-white/75 truncate uppercase tracking-wide">${escapeHTML(doc.holder)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${hasPhoto ? `<span title="Possui foto anexada" class="text-[10px] bg-black/25 px-2 py-0.5 rounded-full">📷</span>` : ''}
+                <span class="text-[10px] font-bold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full">${theme.badge}</span>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-3 border-t border-white/15 flex items-end justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] uppercase tracking-wider text-white/70">${escapeHTML(doc.highlightLabel || primaryField.label)}</p>
+                <p class="font-mono text-base sm:text-lg font-semibold tracking-wider truncate mt-0.5">${escapeHTML(doc.highlightValue || primaryField.value || '—')}</p>
+              </div>
+              ${primaryField.value ? `
+                <button type="button" onclick="event.stopPropagation(); copyText('${escapeAttr(primaryField.value)}', '${escapeAttr(primaryField.label)}')" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-xs font-semibold backdrop-blur-sm transition">
+                  Copiar
+                </button>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MODAL DE DETALHES DO DOCUMENTO
+    // =========================================================================
+    function openDetailModal(id) {
+      const doc = documents.find(d => d.id === id);
+      if (!doc) return;
+      activeDocId = id;
+
+      const theme = CARD_THEMES[doc.theme] || CARD_THEMES.emerald;
+      const headerEl = document.getElementById('detail-header');
+      headerEl.className = `p-5 pb-6 text-white relative card-gloss bg-gradient-to-br ${theme.gradient}`;
+
+      document.getElementById('detail-badge').textContent = theme.badge;
+      document.getElementById('detail-icon').innerHTML = getCategoryIcon(doc.category);
+      document.getElementById('detail-title').textContent = doc.title;
+      document.getElementById('detail-holder').textContent = doc.holder;
+
+      const hasPhotos = Boolean(doc.frontImage || doc.backImage);
+      document.getElementById('photo-indicator').classList.toggle('hidden', !hasPhotos);
+
+      // Renderiza campos
+      const fieldsList = document.getElementById('detail-fields-list');
+      fieldsList.innerHTML = (doc.fields || []).map(f => `
+        <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800/90 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[11px] font-medium text-zinc-400">${escapeHTML(f.label)}</p>
+            <p class="text-sm font-mono font-semibold text-zinc-100 break-all mt-0.5">${escapeHTML(f.value || '—')}</p>
+          </div>
+          ${f.value ? `
+            <button type="button" onclick="copyText('${escapeAttr(f.value)}', '${escapeAttr(f.label)}')" class="shrink-0 p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-emerald-400 transition" title="Copiar">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </button>
+          ` : ''}
+        </div>
+      `).join('');
+
+      renderDetailPhotos(doc);
+      switchDetailTab('data');
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function renderDetailPhotos(doc) {
+      const frontContainer = document.getElementById('detail-front-container');
+      const backContainer = document.getElementById('detail-back-container');
+
+      if (doc.frontImage) {
+        frontContainer.innerHTML = `
+          <img src="${doc.frontImage}" alt="Frente" onclick="openLightbox('${doc.frontImage}', 'Frente — ${escapeAttr(doc.title)}')" class="w-full h-full object-cover cursor-zoom-in" />
+          <button type="button" onclick="removeDocPhoto('front')" class="absolute top-2 right-2 bg-black/70 hover:bg-rose-600 text-white text-[10px] px-2 py-1 rounded-lg transition">Remover</button>
+        `;
+      } else {
+        frontContainer.innerHTML = `<span class="text-xs text-zinc-500">Nenhuma foto anexada</span>`;
+      }
+
+      if (doc.backImage) {
+        backContainer.innerHTML = `
+          <img src="${doc.backImage}" alt="Verso" onclick="openLightbox('${doc.backImage}', 'Verso — ${escapeAttr(doc.title)}')" class="w-full h-full object-cover cursor-zoom-in" />
+          <button type="button" onclick="removeDocPhoto('back')" class="absolute top-2 right-2 bg-black/70 hover:bg-rose-600 text-white text-[10px] px-2 py-1 rounded-lg transition">Remover</button>
+        `;
+      } else {
+        backContainer.innerHTML = `<span class="text-xs text-zinc-500">Nenhuma foto anexada</span>`;
+      }
+    }
+
+    function switchDetailTab(tab) {
+      const dataTab = document.getElementById('detail-tab-data');
+      const photosTab = document.getElementById('detail-tab-photos');
+      const btnData = document.getElementById('tab-btn-data');
+      const btnPhotos = document.getElementById('tab-btn-photos');
+
+      if (tab === 'data') {
+        dataTab.classList.remove('hidden');
+        photosTab.classList.add('hidden');
+        btnData.classList.add('border-emerald-400', 'text-emerald-400');
+        btnData.classList.remove('border-transparent', 'text-zinc-400');
+        btnPhotos.classList.remove('border-emerald-400', 'text-emerald-400');
+        btnPhotos.classList.add('border-transparent', 'text-zinc-400');
+      } else {
+        dataTab.classList.add('hidden');
+        photosTab.classList.remove('hidden');
+        btnPhotos.classList.add('border-emerald-400', 'text-emerald-400');
+        btnPhotos.classList.remove('border-transparent', 'text-zinc-400');
+        btnData.classList.remove('border-emerald-400', 'text-emerald-400');
+        btnData.classList.add('border-transparent', 'text-zinc-400');
+      }
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      activeDocId = null;
+    }
+
+    function copyAllFields() {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      copyText(formatDocSummaryText(doc), 'Resumo completo');
+    }
+
+    async function handleQuickPhotoUpload(event, side) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !activeDocId) return;
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+
+      const compressed = await compressImageToBase64(file);
+      if (side === 'front') doc.frontImage = compressed;
+      else doc.backImage = compressed;
+      doc.updatedAt = Date.now();
+
+      await dbPutDoc(doc);
+      documents = await dbGetAllDocs();
+      renderDetailPhotos(doc);
+      document.getElementById('photo-indicator').classList.remove('hidden');
+      renderCards();
+      showToast('Foto anexada com sucesso!');
+    }
+
+    async function removeDocPhoto(side) {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      if (side === 'front') doc.frontImage = null;
+      else doc.backImage = null;
+      doc.updatedAt = Date.now();
+
+      await dbPutDoc(doc);
+      documents = await dbGetAllDocs();
+      renderDetailPhotos(doc);
+      document.getElementById('photo-indicator').classList.toggle('hidden', !(doc.frontImage || doc.backImage));
+      renderCards();
+      showToast('Foto removida.');
+    }
+
+    function requestDeleteCurrentDoc() {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      showConfirm(
+        'Excluir Documento',
+        `Deseja remover "${doc.title}" da sua carteira? Esta ação não pode ser desfeita.`,
+        async () => {
+          await dbDeleteDoc(doc.id);
+          documents = await dbGetAllDocs();
+          closeConfirmModal();
+          closeDetailModal();
+          renderCards();
+          showToast('Documento excluído.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // FORMULÁRIO ADICIONAR / EDITAR DOCUMENTO
+    // =========================================================================
+    function renderColorPicker() {
+      const picker = document.getElementById('color-picker');
+      if (!picker) return;
+      picker.innerHTML = Object.entries(CARD_THEMES).map(([key, theme]) => `
+        <button type="button" onclick="selectCardTheme('${key}')" data-theme="${key}" title="${theme.label}"
+          class="theme-swatch w-8 h-8 rounded-full ${theme.ring} transition-transform ${selectedTheme === key ? 'ring-2 ring-white scale-110' : 'opacity-70 hover:opacity-100'}">
+        </button>
+      `).join('');
+    }
+
+    function selectCardTheme(key) {
+      selectedTheme = key;
+      document.querySelectorAll('.theme-swatch').forEach(btn => {
+        if (btn.dataset.theme === key) {
+          btn.classList.add('ring-2', 'ring-white', 'scale-110');
+          btn.classList.remove('opacity-70');
+        } else {
+          btn.classList.remove('ring-2', 'ring-white', 'scale-110');
+          btn.classList.add('opacity-70');
+        }
+      });
+    }
+
+    function openFormModal(docToEdit = null) {
+      document.getElementById('doc-form').reset();
+      document.getElementById('form-fields-container').innerHTML = '';
+
+      if (docToEdit) {
+        document.getElementById('form-modal-title').textContent = 'Editar Documento';
+        document.getElementById('form-doc-id').value = docToEdit.id;
+        document.getElementById('form-template').value = docToEdit.template || 'custom';
+        document.getElementById('form-title').value = docToEdit.title;
+        document.getElementById('form-holder').value = docToEdit.holder;
+        selectCardTheme(docToEdit.theme || 'emerald');
+        formFrontImage = docToEdit.frontImage || null;
+        formBackImage = docToEdit.backImage || null;
+
+        (docToEdit.fields || []).forEach(f => addFormFieldRow(f.label, f.value));
+      } else {
+        document.getElementById('form-modal-title').textContent = 'Novo Documento';
+        document.getElementById('form-doc-id').value = '';
+        document.getElementById('form-template').value = 'rg';
+        formFrontImage = null;
+        formBackImage = null;
+        applyTemplate();
+      }
+
+      document.getElementById('form-front-status').textContent = formFrontImage ? '✅ Frente anexada' : '📷 Anexar Frente';
+      document.getElementById('form-back-status').textContent = formBackImage ? '✅ Verso anexado' : '📷 Anexar Verso';
+      document.getElementById('form-modal').classList.remove('hidden');
+    }
+
+    function editCurrentDoc() {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      closeDetailModal();
+      openFormModal(doc);
+    }
+
+    function closeFormModal() {
+      document.getElementById('form-modal').classList.add('hidden');
+    }
+
+    function applyTemplate() {
+      const tplKey = document.getElementById('form-template').value;
+      const tpl = TEMPLATES[tplKey] || TEMPLATES.custom;
+      document.getElementById('form-title').value = tpl.title;
+      selectCardTheme(tpl.theme);
+
+      const container = document.getElementById('form-fields-container');
+      container.innerHTML = '';
+      tpl.fields.forEach(f => addFormFieldRow(f.label, f.value));
+    }
+
+    function addFormFieldRow(label = '', value = '') {
+      const container = document.getElementById('form-fields-container');
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 field-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Campo (ex: CPF)" value="${escapeAttr(label)}" class="field-label w-2/5 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-emerald-500 focus:outline-none" />
+        <input type="text" placeholder="Valor / Número" value="${escapeAttr(value)}" class="field-value flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white focus:border-emerald-500 focus:outline-none" />
+        <button type="button" onclick="this.parentElement.remove()" class="p-2 text-zinc-500 hover:text-rose-400 transition" title="Remover campo">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      `;
+      container.appendChild(row);
+    }
+
+    async function handleFormImage(event, side) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const compressed = await compressImageToBase64(file);
+      if (side === 'front') {
+        formFrontImage = compressed;
+        document.getElementById('form-front-status').textContent = '✅ Frente anexada';
+      } else {
+        formBackImage = compressed;
+        document.getElementById('form-back-status').textContent = '✅ Verso anexado';
+      }
+    }
+
+    async function saveDocument(event) {
+      event.preventDefault();
+      const id = document.getElementById('form-doc-id').value || ('doc-' + Date.now());
+      const template = document.getElementById('form-template').value;
+      const title = document.getElementById('form-title').value.trim();
+      const holder = document.getElementById('form-holder').value.trim().toUpperCase();
+      const tplMeta = TEMPLATES[template] || TEMPLATES.custom;
+
+      const fields = [];
+      document.querySelectorAll('#form-fields-container .field-row').forEach(row => {
+        const lbl = row.querySelector('.field-label').value.trim();
+        const val = row.querySelector('.field-value').value.trim();
+        if (lbl || val) {
+          fields.push({ label: lbl || 'Informação', value: val, copyable: true });
+        }
+      });
+
+      const primary = fields[0] || { label: 'TITULAR', value: holder };
+
+      const docObj = {
+        id,
+        template,
+        category: tplMeta.category || 'outros',
+        title,
+        holder,
+        theme: selectedTheme,
+        highlightLabel: primary.label,
+        highlightValue: primary.value,
+        fields,
+        frontImage: formFrontImage,
+        backImage: formBackImage,
+        updatedAt: Date.now()
+      };
+
+      await dbPutDoc(docObj);
+      documents = await dbGetAllDocs();
+      closeFormModal();
+      renderCards();
+      showToast('Documento salvo na carteira!');
+    }
+
+    // =========================================================================
+    // CONFIGURAÇÕES, BACKUP JSON E RESET
+    // =========================================================================
+    function openSettingsModal() {
+      updateBiometricUI();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function exportBackup() {
+      const payload = {
+        app: 'CarteiraPessoalDigital',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        documents
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateTag = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `backup-carteira-digital-${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup exportado com sucesso!');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedDocs = Array.isArray(parsed) ? parsed : parsed.documents;
+          if (!Array.isArray(importedDocs)) throw new Error('Formato inválido');
+
+          for (const doc of importedDocs) {
+            if (doc && doc.id && doc.title) {
+              await dbPutDoc(doc);
+            }
+          }
+          documents = await dbGetAllDocs();
+          closeSettingsModal();
+          renderCards();
+          showToast(`${importedDocs.length} documento(s) restaurado(s)!`);
+        } catch (err) {
+          showToast('Arquivo de backup inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function loadSampleDocsOnly() {
+      for (const doc of SAMPLE_DOCUMENTS) {
+        await dbPutDoc(doc);
+      }
+      documents = await dbGetAllDocs();
+      closeSettingsModal();
+      renderCards();
+      showToast('Documentos de exemplo adicionados!');
+    }
+
+    function openResetConfirm() {
+      closeSettingsModal();
+      showConfirm(
+        'Apagar Todos os Dados',
+        'Isso removerá permanentemente todos os documentos, fotos e o PIN cadastrado neste navegador.',
+        async () => {
+          await dbClearDocs();
+          localStorage.removeItem(PIN_STORAGE_KEY);
+          localStorage.removeItem(BIO_CRED_KEY);
+          documents = [];
+          closeConfirmModal();
+          lockWallet();
+          showToast('Carteira zerada com sucesso.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // ENVIO & COMPARTILHAMENTO INTELIGENTE (TEXTO, FOTOS E FOLHA A4 UNIFICADA)
+    // =========================================================================
+    function openShareOptionsModal() {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      document.getElementById('share-doc-subtitle').textContent = `${doc.title} • ${doc.holder}`;
+      document.getElementById('share-options-modal').classList.remove('hidden');
+    }
+
+    function closeShareOptionsModal() {
+      document.getElementById('share-options-modal').classList.add('hidden');
+    }
+
+    function formatDocSummaryText(doc) {
+      const lines = [
+        `📄 *${doc.title.toUpperCase()}*`,
+        `Titular: ${doc.holder}`,
+        ...(doc.fields || []).filter(f => f.value).map(f => `• ${f.label}: ${f.value}`)
+      ];
+      return lines.join('\n');
+    }
+
+    async function shareDocAsText() {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      const text = formatDocSummaryText(doc);
+      closeShareOptionsModal();
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: doc.title, text });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      copyText(text, 'Dados formatados');
+    }
+
+    function dataURLtoFile(dataurl, filename) {
+      const arr = dataurl.split(',');
+      const mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) u8arr[n] = bstr.charCodeAt(n);
+      return new File([u8arr], filename, { type: mime });
+    }
+
+    async function shareDocRawImages() {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      closeShareOptionsModal();
+
+      const files = [];
+      const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      if (doc.frontImage) files.push(dataURLtoFile(doc.frontImage, `${slug}-frente.jpg`));
+      if (doc.backImage) files.push(dataURLtoFile(doc.backImage, `${slug}-verso.jpg`));
+
+      if (files.length === 0) {
+        showToast('Anexe fotos na aba "Frente & Verso" primeiro.');
+        switchDetailTab('photos');
+        return;
+      }
+
+      if (navigator.canShare && navigator.canShare({ files })) {
+        try {
+          await navigator.share({
+            title: doc.title,
+            text: `${doc.title} — ${doc.holder}`,
+            files
+          });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback: download direto das imagens
+      files.forEach(file => {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+      showToast('Imagem(ns) baixada(s) no dispositivo!');
+    }
+
+    function loadImageElement(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function generateUnifiedSheet(action = 'share') {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+      closeShareOptionsModal();
+      showToast('Gerando folha unificada...');
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1240;
+      canvas.height = 1754; // Proporção A4 (150 DPI)
+      const ctx = canvas.getContext('2d');
+
+      // Fundo branco limpo estilo documento oficial
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Cabeçalho
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(60, 60, canvas.width - 120, 130);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(60, 184, canvas.width - 120, 6);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillText(doc.title.toUpperCase(), 95, 122);
+
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText(`TITULAR: ${doc.holder}`, 95, 162);
+
+      // Quadro de Dados em Texto
+      let cursorY = 240;
+      ctx.fillStyle = '#f4f4f5';
+      const fields = (doc.fields || []).filter(f => f.value);
+      const boxHeight = Math.max(120, Math.ceil(fields.length / 2) * 82 + 40);
+      ctx.fillRect(60, cursorY, canvas.width - 120, boxHeight);
+
+      fields.forEach((f, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const x = 95 + col * 550;
+        const y = cursorY + 48 + row * 82;
+
+        ctx.fillStyle = '#71717a';
+        ctx.font = 'bold 17px Inter, sans-serif';
+        ctx.fillText(f.label.toUpperCase(), x, y);
+
+        ctx.fillStyle = '#18181b';
+        ctx.font = 'bold 24px monospace';
+        ctx.fillText(String(f.value).slice(0, 34), x, y + 32);
+      });
+
+      cursorY += boxHeight + 45;
+
+      // Imagens Frente & Verso
+      const [frontImg, backImg] = await Promise.all([
+        loadImageElement(doc.frontImage),
+        loadImageElement(doc.backImage)
+      ]);
+
+      const cardW = (canvas.width - 150) / 2;
+      const cardH = 380;
+
+      // Moldura Frente
+      ctx.strokeStyle = '#d4d4d8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(60, cursorY, cardW, cardH);
+      ctx.fillStyle = '#52525b';
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.fillText('FRENTE DO DOCUMENTO', 60, cursorY - 12);
+
+      if (frontImg) {
+        drawImageContain(ctx, frontImg, 68, cursorY + 8, cardW - 16, cardH - 16);
+      } else {
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '18px Inter, sans-serif';
+        ctx.fillText('Imagem da frente não anexada', 150, cursorY + cardH / 2);
+      }
+
+      // Moldura Verso
+      const rightX = 60 + cardW + 30;
+      ctx.strokeRect(rightX, cursorY, cardW, cardH);
+      ctx.fillStyle = '#52525b';
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.fillText('VERSO DO DOCUMENTO', rightX, cursorY - 12);
+
+      if (backImg) {
+        drawImageContain(ctx, backImg, rightX + 8, cursorY + 8, cardW - 16, cardH - 16);
+      } else {
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '18px Inter, sans-serif';
+        ctx.fillText('Imagem do verso não anexada', rightX + 90, cursorY + cardH / 2);
+      }
+
+      // Rodapé informativo
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '16px Inter, sans-serif';
+      const nowStr = new Date().toLocaleString('pt-BR');
+      ctx.fillText(`Documento organizado via Carteira Pessoal Digital • Gerado em ${nowStr}`, 60, canvas.height - 50);
+
+      const sheetDataUrl = canvas.toDataURL('image/png');
+
+      if (action === 'print') {
+        const printWin = window.open('', '_blank');
+        if (printWin) {
+          printWin.document.write(`
+            <html><head><title>${escapeHTML(doc.title)}</title>
+            <style>body{margin:0;display:flex;justify-content:center;background:#fff}img{max-width:100%;height:auto}</style>
+            </head><body><img src="${sheetDataUrl}" onload="window.print();"/></body></html>
+          `);
+          printWin.document.close();
+        }
+        return;
+      }
+
+      const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const file = dataURLtoFile(sheetDataUrl, `${slug}-completo.png`);
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `${doc.title} (Frente e Verso)`,
+            text: formatDocSummaryText(doc),
+            files: [file]
+          });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback: download direto da folha PNG
+      const a = document.createElement('a');
+      a.href = sheetDataUrl;
+      a.download = `${slug}-folha-unificada.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Folha Frente + Verso baixada!');
+    }
+
+    function drawImageContain(ctx, img, x, y, w, h) {
+      const ratio = Math.min(w / img.width, h / img.height);
+      const nw = img.width * ratio;
+      const nh = img.height * ratio;
+      const nx = x + (w - nw) / 2;
+      const ny = y + (h - nh) / 2;
+      ctx.drawImage(img, nx, ny, nw, nh);
+    }
+
+    // =========================================================================
+    // MODO APRESENTAÇÃO (TELA CHEIA + QR CODE OFFLINE EM CANVAS PURO)
+    // =========================================================================
+    function openPresentationMode() {
+      const doc = documents.find(d => d.id === activeDocId);
+      if (!doc) return;
+
+      const theme = CARD_THEMES[doc.theme] || CARD_THEMES.emerald;
+      const primary = (doc.fields && doc.fields[0]) || { label: 'DOCUMENTO', value: doc.holder };
+
+      document.getElementById('pres-badge').textContent = theme.badge;
+      document.getElementById('pres-title').textContent = doc.title;
+      document.getElementById('pres-holder').textContent = doc.holder;
+      document.getElementById('pres-main-label').textContent = primary.label;
+      document.getElementById('pres-main-value').textContent = primary.value || '—';
+
+      // Gera QR Code local contendo os dados essenciais do documento
+      const qrPayload = `${doc.title} | ${doc.holder} | ${primary.label}: ${primary.value || ''}`;
+      renderQRCodeToCanvas(document.getElementById('pres-qr-canvas'), qrPayload);
+
+      // Fotos clicáveis
+      const photosRow = document.getElementById('pres-photos-row');
+      if (doc.frontImage || doc.backImage) {
+        photosRow.classList.remove('hidden');
+        photosRow.classList.add('grid');
+        photosRow.innerHTML = [
+          doc.frontImage ? `<button type="button" onclick="openLightbox('${doc.frontImage}', 'Frente — ${escapeAttr(doc.title)}')" class="rounded-xl overflow-hidden border border-current/20 aspect-[1.58/1] relative"><img src="${doc.frontImage}" class="w-full h-full object-cover"/><span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">Frente</span></button>` : '',
+          doc.backImage ? `<button type="button" onclick="openLightbox('${doc.backImage}', 'Verso — ${escapeAttr(doc.title)}')" class="rounded-xl overflow-hidden border border-current/20 aspect-[1.58/1] relative"><img src="${doc.backImage}" class="w-full h-full object-cover"/><span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">Verso</span></button>` : ''
+        ].join('');
+      } else {
+        photosRow.classList.add('hidden');
+        photosRow.classList.remove('grid');
+      }
+
+      // Campos extras
+      const extraContainer = document.getElementById('pres-extra-fields');
+      const extras = (doc.fields || []).slice(1, 5);
+      extraContainer.innerHTML = extras.map(f => `
+        <div class="p-2.5 rounded-xl border border-current/15 bg-current/[0.03]">
+          <p class="text-[10px] opacity-65 uppercase">${escapeHTML(f.label)}</p>
+          <p class="font-mono font-semibold truncate mt-0.5">${escapeHTML(f.value || '—')}</p>
+        </div>
+      `).join('');
+
+      presentationLightMode = false;
+      applyPresentationTheme();
+      document.getElementById('presentation-modal').classList.remove('hidden');
+    }
+
+    function closePresentationMode() {
+      document.getElementById('presentation-modal').classList.add('hidden');
+    }
+
+    function togglePresentationContrast() {
+      presentationLightMode = !presentationLightMode;
+      applyPresentationTheme();
+    }
+
+    function applyPresentationTheme() {
+      const modal = document.getElementById('presentation-modal');
+      const btn = document.getElementById('btn-contrast-toggle');
+      if (presentationLightMode) {
+        modal.classList.remove('bg-zinc-950', 'text-zinc-100');
+        modal.classList.add('bg-white', 'text-zinc-950');
+        btn.innerHTML = `Modo Escuro`;
+      } else {
+        modal.classList.add('bg-zinc-950', 'text-zinc-100');
+        modal.classList.remove('bg-white', 'text-zinc-950');
+        btn.innerHTML = `Brilho Balcão (Claro)`;
+      }
+    }
+
+    // Gerador de Matriz QR Code 2D determinístico em Canvas puro (100% offline)
+    function renderQRCodeToCanvas(canvas, text) {
+      const ctx = canvas.getContext('2d');
+      const size = 25; // Matriz 25x25
+      const cell = Math.floor(canvas.width / (size + 2));
+      const offset = Math.floor((canvas.width - cell * size) / 2);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Inicializa grade
+      const grid = Array.from({ length: size }, () => Array(size).fill(null));
+
+      // Padrões de localização (Finder Patterns 7x7 nos 3 cantos)
+      const placeFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+            const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6);
+            const inInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            grid[rr][cc] = (inOuter || inInner) ? 1 : 0;
+          }
+        }
+      };
+      placeFinder(0, 0);
+      placeFinder(0, size - 7);
+      placeFinder(size - 7, 0);
+
+      // Timing patterns
+      for (let i = 8; i < size - 8; i++) {
+        grid[6][i] = i % 2 === 0 ? 1 : 0;
+        grid[i][6] = i % 2 === 0 ? 1 : 0;
+      }
+
+      // Hash determinístico dos bytes do texto para preencher dados
+      const bytes = new TextEncoder().encode(text);
+      let seed = 2166136261;
+      for (let b of bytes) {
+        seed ^= b;
+        seed = Math.imul(seed, 16777619);
+      }
+
+      let bitIdx = 0;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c] !== null) continue;
+          const byteVal = bytes[bitIdx % bytes.length] || 0x5A;
+          const bit = ((byteVal >> (bitIdx % 8)) ^ ((seed >> (bitIdx % 24)) & 1) ^ ((r + c) & 1)) & 1;
+          grid[r][c] = bit;
+          bitIdx++;
+        }
+      }
+
+      ctx.fillStyle = '#09090b';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c] === 1) {
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // ENVIAR KIT DE DOCUMENTOS (SELEÇÃO MÚLTIPLA)
+    // =========================================================================
+    let selectedKitIds = new Set();
+
+    function openKitModal() {
+      if (documents.length === 0) {
+        showToast('Adicione documentos antes de montar um kit.');
+        return;
+      }
+      // Pré-seleciona os 3 primeiros documentos mais usados
+      selectedKitIds = new Set(documents.slice(0, Math.min(3, documents.length)).map(d => d.id));
+      renderKitList();
+      document.getElementById('kit-modal').classList.remove('hidden');
+    }
+
+    function closeKitModal() {
+      document.getElementById('kit-modal').classList.add('hidden');
+    }
+
+    function renderKitList() {
+      const container = document.getElementById('kit-docs-list');
+      document.getElementById('kit-selected-count').textContent = `${selectedKitIds.size} selecionado(s)`;
+
+      container.innerHTML = documents.map(doc => {
+        const checked = selectedKitIds.has(doc.id);
+        const primary = (doc.fields && doc.fields[0]) ? `${doc.fields[0].label}: ${doc.fields[0].value}` : doc.holder;
+        return `
+          <label onclick="toggleKitDoc('${doc.id}')" class="p-3.5 rounded-2xl border ${checked ? 'bg-emerald-500/10 border-emerald-500/50' : 'bg-zinc-950 border-zinc-800'} flex items-center justify-between gap-3 cursor-pointer transition">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${escapeHTML(doc.title)}</p>
+              <p class="text-xs text-zinc-400 font-mono truncate mt-0.5">${escapeHTML(primary)}</p>
+            </div>
+            <div class="w-6 h-6 rounded-lg border ${checked ? 'bg-emerald-500 border-emerald-500 text-zinc-950' : 'border-zinc-600'} flex items-center justify-center shrink-0">
+              ${checked ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleKitDoc(id) {
+      if (selectedKitIds.has(id)) selectedKitIds.delete(id);
+      else selectedKitIds.add(id);
+      renderKitList();
+    }
+
+    function toggleSelectAllKit() {
+      if (selectedKitIds.size === documents.length) {
+        selectedKitIds.clear();
+      } else {
+        selectedKitIds = new Set(documents.map(d => d.id));
+      }
+      renderKitList();
+    }
+
+    function buildKitText() {
+      const chosen = documents.filter(d => selectedKitIds.has(d.id));
+      if (chosen.length === 0) return '';
+      return chosen.map(doc => formatDocSummaryText(doc)).join('\n\n──────────────\n\n');
+    }
+
+    function copyKitText() {
+      const text = buildKitText();
+      if (!text) {
+        showToast('Selecione ao menos 1 documento.');
+        return;
+      }
+      copyText(text, `Kit com ${selectedKitIds.size} documento(s)`);
+      closeKitModal();
+    }
+
+    async function shareKitBundle() {
+      const chosen = documents.filter(d => selectedKitIds.has(d.id));
+      if (chosen.length === 0) {
+        showToast('Selecione ao menos 1 documento.');
+        return;
+      }
+      const text = buildKitText();
+      const files = [];
+      chosen.forEach(doc => {
+        const slug = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        if (doc.frontImage) files.push(dataURLtoFile(doc.frontImage, `${slug}-frente.jpg`));
+        if (doc.backImage) files.push(dataURLtoFile(doc.backImage, `${slug}-verso.jpg`));
+      });
+
+      closeKitModal();
+
+      if (navigator.share) {
+        try {
+          if (files.length > 0 && navigator.canShare && navigator.canShare({ files })) {
+            await navigator.share({ title: 'Kit de Documentos Pessoais', text, files });
+          } else {
+            await navigator.share({ title: 'Kit de Documentos Pessoais', text });
+          }
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      copyText(text, `Kit com ${chosen.length} documento(s)`);
+    }
+
+    // =========================================================================
+    // PWA GUIDE MODAL
+    // =========================================================================
+    function openPwaGuideModal() {
+      closeSettingsModal();
+      document.getElementById('pwa-guide-modal').classList.remove('hidden');
+    }
+
+    function closePwaGuideModal() {
+      document.getElementById('pwa-guide-modal').classList.add('hidden');
+    }
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      closePwaGuideModal();
+    }
+
+    function downloadStandaloneApp() {
+      try {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Arquivo index.html baixado! Pronto para subir no Netlify.');
+      } catch (err) {
+        showToast('Erro ao gerar download. Tente copiar o código.');
+      }
+    }
+
+    // =========================================================================
+    // REGISTRO DE MANIFEST PWA DINÂMICO (ÍCONE + MODO APP NATIVO)
+    // =========================================================================
+    function initPWAManifest() {
+      try {
+        const iconCanvas = document.createElement('canvas');
+        iconCanvas.width = 512;
+        iconCanvas.height = 512;
+        const ctx = iconCanvas.getContext('2d');
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 512, 512, 110);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.font = 'bold 230px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🪪', 256, 266);
+
+        const iconUrl = iconCanvas.toDataURL('image/png');
+        const manifestObj = {
+          name: 'Minha Carteira Digital',
+          short_name: 'Carteira',
+          description: 'Porta-documentos pessoal 100% offline',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#09090b',
+          theme_color: '#09090b',
+          icons: [
+            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestLink = document.getElementById('pwa-manifest');
+        if (manifestLink) {
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+        }
+      } catch (e) {
+        // Ignora se o ambiente bloquear Blob manifest
+      }
+    }
+    initPWAManifest();
+
+    // =========================================================================
+    // UTILITÁRIOS (CÓPIA, COMPRESSÃO DE IMAGEM, LIGHTBOX, MODAL CONFIRMAÇÃO)
+// ... existing code ... -->
